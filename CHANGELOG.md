@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.2 (unreleased)
+
+### Fixed
+
+- The sitemap builds every URL through the portal of its own language. With one domain per language the alternates of an event pointed to the host of the requested sitemap (the German address on the English domain), which answers 404. Languages without a portal in the webspace are left out. Sulu's default sitemap template prints only alternates of the requested domain, as for pages.
+- Language switcher and hreflang links of the event page (`localizations`) list only languages in which the event is published; the preview takes the draft. Before, every language with a route appeared, also one that was saved but never published, and its link answered 404. `EventController::getLocalizationsArrayForEntity()` takes the stage as an optional second argument.
+
 ## 3.6.1 (2026-11-20)
 
 ### Fixed

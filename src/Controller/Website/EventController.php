@@ -52,7 +52,7 @@ class EventController
 
         $parameters = $this->templateAttributeResolver->resolve([
             'event' => $content,
-            'localizations' => $this->getLocalizationsArrayForEntity($event),
+            'localizations' => $this->getLocalizationsArrayForEntity($event, $stage),
         ]);
 
         $viewTemplate = $view . '.html.twig';
@@ -90,8 +90,19 @@ class EventController
         return null;
     }
 
-    protected function getLocalizationsArrayForEntity(Event $event): array
+    /**
+     * The languages for hreflang and the language switcher: only those with content in the given stage.
+     * A route stays when a language is unpublished, so the route alone would point to a page that answers 404.
+     *
+     * @return array<string, array{locale: string, url: string}>
+     */
+    protected function getLocalizationsArrayForEntity(Event $event, string $stage = DimensionContentInterface::STAGE_LIVE): array
     {
+        $locales = $this->getLocalesWithContent($event, $stage);
+        if ([] === $locales) {
+            return [];
+        }
+
         $routes = $this->routeRepository->findBy([
             'resourceKey' => Event::RESOURCE_KEY,
             'resourceId' => (string) $event->getId(),
@@ -99,15 +110,43 @@ class EventController
 
         $localizations = [];
         foreach ($routes as $route) {
+            $routeLocale = $route->getLocale();
+            if (!isset($locales[$routeLocale])) {
+                continue;
+            }
+
             $url = $this->webspaceManager->findUrlByResourceLocator(
                 $route->getSlug(),
                 null,
-                $route->getLocale()
+                $routeLocale
             );
 
-            $localizations[$route->getLocale()] = ['locale' => $route->getLocale(), 'url' => $url];
+            if (!$url) {
+                continue;
+            }
+
+            $localizations[$routeLocale] = ['locale' => $routeLocale, 'url' => $url];
         }
 
         return $localizations;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function getLocalesWithContent(Event $event, string $stage): array
+    {
+        $locales = [];
+        foreach ($event->getDimensionContents() as $dimensionContent) {
+            $locale = $dimensionContent->getLocale();
+            if (null !== $locale
+                && $dimensionContent->getStage() === $stage
+                && DimensionContentInterface::CURRENT_VERSION === $dimensionContent->getVersion()
+            ) {
+                $locales[$locale] = true;
+            }
+        }
+
+        return $locales;
     }
 }
