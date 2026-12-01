@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.6.2 (unreleased)
+
+### Fixed
+
+- Smart content with a tag filter found no events. The field saves the ids of the tags, the provider compared them with the names (`tagNames` instead of `tagIds`, as Sulu's article provider does it). The tags a visitor picks on the website (`websiteTags`, query string) stay names; categories were already compared by id.
+
 ## 3.6.1 (2026-11-20)
 
 ### Fixed
