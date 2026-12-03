@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\WebsiteBundle\Resolver\TemplateAttributeResolverInterface;
 use Sulu\Component\Webspace\Manager\WebspaceManagerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Sulu\Route\Domain\Model\Route;
 use Sulu\Route\Domain\Repository\RouteRepositoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -30,6 +31,102 @@ class EventControllerTest extends TestCase
         $this->expectException(NotAcceptableHttpException::class);
 
         $this->controller()->indexAction($object);
+    }
+
+    public function testTheLocalizationsOnlyListLanguagesThatAreLive(): void
+    {
+        $event = new Event();
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_DRAFT, 'de');
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_LIVE, 'de');
+        // the English version was saved but never published: its route exists, its live row does not
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_DRAFT, 'en');
+
+        $localizations = $this->localizations($event, DimensionContentInterface::STAGE_LIVE);
+
+        $this->assertSame(['de' => ['locale' => 'de', 'url' => 'https://example.de/events/conference']], $localizations);
+    }
+
+    public function testThePreviewListsTheLanguagesOfTheDraft(): void
+    {
+        $event = new Event();
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_DRAFT, 'de');
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_DRAFT, 'en');
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_LIVE, 'de');
+
+        $localizations = $this->localizations($event, DimensionContentInterface::STAGE_DRAFT);
+
+        $this->assertSame(['de', 'en'], \array_keys($localizations));
+        $this->assertSame('https://example.com/events/conference', $localizations['en']['url']);
+    }
+
+    public function testOlderVersionsDoNotCountAsLive(): void
+    {
+        $event = new Event();
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_LIVE, 'de');
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_LIVE, 'en', 3);
+
+        $this->assertSame(['de'], \array_keys($this->localizations($event, DimensionContentInterface::STAGE_LIVE)));
+    }
+
+    public function testALanguageWithoutPortalUrlIsLeftOut(): void
+    {
+        $event = new Event();
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_LIVE, 'de');
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_LIVE, 'nl');
+
+        $this->assertSame(['de'], \array_keys($this->localizations($event, DimensionContentInterface::STAGE_LIVE)));
+    }
+
+    public function testNothingLiveMeansNoLocalizations(): void
+    {
+        $event = new Event();
+        $this->addLocalizedRow($event, DimensionContentInterface::STAGE_DRAFT, 'de');
+
+        $this->assertSame([], $this->localizations($event, DimensionContentInterface::STAGE_LIVE));
+    }
+
+    /**
+     * @return array<string, array{locale: string, url: string}>
+     */
+    private function localizations(Event $event, string $stage): array
+    {
+        $routeRepository = $this->createStub(RouteRepositoryInterface::class);
+        $routeRepository->method('findBy')->willReturn([
+            new Route(Event::RESOURCE_KEY, $event->getId(), 'de', '/events/conference'),
+            new Route(Event::RESOURCE_KEY, $event->getId(), 'en', '/events/conference'),
+            new Route(Event::RESOURCE_KEY, $event->getId(), 'nl', '/events/conference'),
+        ]);
+
+        $webspaceManager = $this->createStub(WebspaceManagerInterface::class);
+        $webspaceManager->method('findUrlByResourceLocator')->willReturnCallback(
+            static fn (?string $slug, ?string $environment, string $locale): ?string => match ($locale) {
+                'de' => 'https://example.de'.$slug,
+                'en' => 'https://example.com'.$slug,
+                default => null,
+            }
+        );
+
+        $controller = new EventController(
+            $this->createStub(Environment::class),
+            $this->createStub(TemplateAttributeResolverInterface::class),
+            $routeRepository,
+            $webspaceManager,
+            new RequestStack(),
+        );
+
+        $method = new \ReflectionMethod($controller, 'getLocalizationsArrayForEntity');
+
+        return $method->invoke($controller, $event, $stage);
+    }
+
+    private function addLocalizedRow(Event $event, string $stage, string $locale, int $version = DimensionContentInterface::CURRENT_VERSION): void
+    {
+        $row = new EventDimensionContent($event);
+        $row->setStage($stage);
+        $row->setLocale($locale);
+        $row->setVersion($version);
+        $row->setTitle('Conference');
+        $event->addDimensionContent($row);
     }
 
     private function addRow(Event $event, string $stage, string $title): void

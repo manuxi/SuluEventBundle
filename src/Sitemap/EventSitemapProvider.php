@@ -13,6 +13,7 @@ use Sulu\Bundle\WebsiteBundle\Sitemap\SitemapAlternateLink;
 use Sulu\Bundle\WebsiteBundle\Sitemap\SitemapProviderInterface;
 use Sulu\Bundle\WebsiteBundle\Sitemap\SitemapUrl;
 use Sulu\Component\Webspace\Manager\WebspaceManagerInterface;
+use Sulu\Component\Webspace\PortalInformation;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 
 class EventSitemapProvider implements SitemapProviderInterface
@@ -32,11 +33,14 @@ class EventSitemapProvider implements SitemapProviderInterface
 
     public function build($page, $scheme, $host): array
     {
-        $locale = $this->getLocaleFromHost($host);
+        $portalInformation = $this->getPortalInformationFromHost($host);
+        $locale = $portalInformation?->getLocale();
 
         if (!$locale) {
             return [];
         }
+
+        $webspaceKey = $portalInformation->getWebspaceKey();
 
         $offset = ($page - 1) * self::PAGE_SIZE;
         $events = $this->findEvents($locale, self::PAGE_SIZE, $offset);
@@ -54,23 +58,29 @@ class EventSitemapProvider implements SitemapProviderInterface
                 continue;
             }
 
+            // Each language has its own portal URL: with one domain per language the host of the
+            // requested sitemap only fits its own language, so Sulu resolves the URL per locale.
+            $url = $this->webspaceManager->findUrlByResourceLocator($slug, $this->environment, $eventLocale, $webspaceKey, $host, $scheme);
+            if (!$url) {
+                continue;
+            }
+
             $sitemapUrl = new SitemapUrl(
-                $scheme.'://'.$host.$slug,
+                $url,
                 $eventLocale,
                 $eventLocale,
                 $lastModified,
             );
 
-            if (isset($alternateRoutes[$eventId])) {
-                foreach ($alternateRoutes[$eventId] as $alternateLocale => $alternateSlug) {
-                    if ($alternateLocale !== $eventLocale && !empty($alternateSlug)) {
-                        $sitemapUrl->addAlternateLink(
-                            new SitemapAlternateLink(
-                                $scheme.'://'.$host.$alternateSlug,
-                                $alternateLocale,
-                            )
-                        );
-                    }
+            // The alternate query only returns live rows, so a language without a published version gets no link.
+            foreach ($alternateRoutes[$eventId] ?? [] as $alternateLocale => $alternateSlug) {
+                if ($alternateLocale === $eventLocale || empty($alternateSlug)) {
+                    continue;
+                }
+
+                $alternateUrl = $this->webspaceManager->findUrlByResourceLocator($alternateSlug, $this->environment, $alternateLocale, $webspaceKey, $host, $scheme);
+                if ($alternateUrl) {
+                    $sitemapUrl->addAlternateLink(new SitemapAlternateLink($alternateUrl, $alternateLocale));
                 }
             }
 
@@ -108,6 +118,11 @@ class EventSitemapProvider implements SitemapProviderInterface
 
     private function getLocaleFromHost(string $host): ?string
     {
+        return $this->getPortalInformationFromHost($host)?->getLocale();
+    }
+
+    private function getPortalInformationFromHost(string $host): ?PortalInformation
+    {
         $portalInformations = $this->webspaceManager->findPortalInformationsByHostIncludingSubdomains(
             $host,
             $this->environment
@@ -117,7 +132,7 @@ class EventSitemapProvider implements SitemapProviderInterface
             return null;
         }
 
-        return \reset($portalInformations)->getLocale();
+        return \reset($portalInformations);
     }
 
     /**

@@ -5,6 +5,8 @@
 ### Fixed
 
 - Smart content with a tag filter found no events. The field saves the ids of the tags, the provider compared them with the names (`tagNames` instead of `tagIds`, as Sulu's article provider does it). The tags a visitor picks on the website (`websiteTags`, query string) stay names; categories were already compared by id.
+- The sitemap builds every URL through the portal of its own language. With one domain per language the alternates of an event pointed to the host of the requested sitemap (the German address on the English domain), which answers 404. Languages without a portal in the webspace are left out. Sulu's default sitemap template prints only alternates of the requested domain, as for pages.
+- Language switcher and hreflang links of the event page (`localizations`) list only languages in which the event is published; the preview takes the draft. Before, every language with a route appeared, also one that was saved but never published, and its link answered 404. `EventController::getLocalizationsArrayForEntity()` takes the stage as an optional second argument.
 
 ### Documentation
 

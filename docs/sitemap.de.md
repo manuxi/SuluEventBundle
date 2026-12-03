@@ -11,6 +11,12 @@ Der `EventSitemapProvider` sammelt alle Events, die:
 
 Die URLs werden basierend auf dem Routing generiert.
 
+### Sprachversionen (hreflang)
+
+Jeder Eintrag nennt die anderen Sprachen des Events als `xhtml:link rel="alternate"`, aber nur Sprachen, in denen das Event veröffentlicht ist. Die Adresse jeder Sprache kommt aus der Portal-Konfiguration des Webspaces: Läuft jede Sprache auf einer eigenen Domain (etwa de auf `example.de`, en auf `example.com`), zeigt der deutsche Alternate auf `example.de`, nie auf `example.com`. Sprachen ohne Portal im Webspace fallen weg. Sulus Standard-Template für die Sitemap gibt nur Alternates der angefragten Domain aus; bei einer Domain pro Sprache stehen die anderen Sprachen deshalb wie bei Sulus Seiten nur im Seitenkopf.
+
+Dieselbe Regel gilt im Seitenkopf: Die Event-Seite gibt dem Sprachumschalter und den hreflang-Links (`localizations`) nur veröffentlichte Sprachen mit. In der Vorschau zählt der Entwurf.
+
 ## Konfiguration
 
 Es ist keine spezielle Konfiguration notwendig, solange das Bundle korrekt registriert ist. Der `EventSitemapProvider` ist als Service mit dem Tag `sulu.sitemap.provider` registriert.
