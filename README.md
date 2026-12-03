@@ -119,6 +119,7 @@ You can find the extensive configuration here: [Settings](docs/settings.en.md)
 Detailed documentation in the [docs/](docs/) directory.
 
 - [Calendar Integration](docs/calendar.en.md) - FullCalendar.js integration
+- [Detail page templates](docs/templates.en.md) - Own templates and Twig views for the page of a single event
 - [MCP tools](docs/mcp.en.md) - Tools for AI assistants (Sulu MCP)
 - [Smart content](docs/smart-content.en.md) - Filtering on the website (categories, tags, participation, country, free, highlights) and filter options
 - [Social Media](docs/social-media.en.md) - Social sharing configuration

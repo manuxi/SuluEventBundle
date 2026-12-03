@@ -119,6 +119,7 @@ Die Konfiguration findest Du hier: [Einstellungen](docs/settings.de.md)
 Detaillierte Dokumentation im [docs/](docs/) Verzeichnis.
 
 - [Kalender-Integration](docs/calendar.de.md) - FullCalendar.js-Integration
+- [Templates der Detailseite](docs/templates.de.md) - Eigene Templates und Twig-Views für die Seite eines einzelnen Events
 - [MCP-Tools](docs/mcp.de.md) - Tools für KI-Assistenten (Sulu MCP)
 - [Smart Content](docs/smart-content.de.md) - Filtern auf der Website (Kategorien, Tags, Teilnahme, Land, kostenlos, Highlights) und Filter-Optionen
 - [Social Media](docs/social-media.de.md) - Social-Sharing-Konfiguration
