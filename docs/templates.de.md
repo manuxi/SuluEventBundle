@@ -4,6 +4,16 @@
 
 Die Detailseite eines Events funktioniert wie eine Sulu-Seite: Jedes Event hat ein **Template**, und das Template bestimmt, welches Formular der Admin zeigt und welche Twig-View die Seite ausgibt. Listen von Events (Smart Content, Event-Auswahl) gibt die Seite aus, auf der sie stehen; hier geht es um die Seite eines einzelnen Events.
 
+## Versionen
+
+| Was | Seit |
+|---|---|
+| Standard-View überschreiben (Weg 1) | jeder 3.x-Version |
+| Templates in `config/templates/events/` Deines Projekts (Weg 2) | v3.0.10 |
+| `sulu_event_datetime()`, `sulu_event_timezone()`, `sulu_event_schema()` und das aktuelle `event_detail_example.html.twig` | v3.6.0 |
+
+Diese Seite gilt für die 3.x-Linie des Bundles (Sulu 3).
+
 ## Wie die Seite entsteht
 
 1. Die Route eines Events zeigt auf das Event. `EventRouteDefaultsProvider` liest den Template-Key, den das Event verwendet (Feld „Template“ im Formular).

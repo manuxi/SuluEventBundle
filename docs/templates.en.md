@@ -4,6 +4,16 @@
 
 The detail page of an event works like a Sulu page: every event has a **template**, and the template decides which form the admin shows and which Twig view renders the page. Lists of events (smart content, event selection) are rendered by the page that contains them; this page is about the page of a single event.
 
+## Versions
+
+| What | Since |
+|---|---|
+| Overriding the default view (option 1) | every 3.x version |
+| Templates in `config/templates/events/` of your project (option 2) | v3.0.10 |
+| `sulu_event_datetime()`, `sulu_event_timezone()`, `sulu_event_schema()` and the current `event_detail_example.html.twig` | v3.6.0 |
+
+This page is about the 3.x line of the bundle (Sulu 3).
+
 ## How the page is rendered
 
 1. The route of an event points to the event. `EventRouteDefaultsProvider` reads the template key that the event uses (field "Template" in the admin form).
