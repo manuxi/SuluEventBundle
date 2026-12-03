@@ -334,7 +334,7 @@ class EventRepository extends ServiceEntityRepository
     }
 
     /**
-     * Categories (by id), tags (by name) and location (by id or exact name) as the smart content provider evaluates
+     * Categories (by id), tags (by name) and location (by id or exact name), like the website filters of the smart content provider evaluate
      * them. The operator per kind is "OR" (any of them) or "AND" (all of them). A filter that was passed but holds no
      * usable value matches nothing, so a typo in a subscription link does not silently return every event.
      *
