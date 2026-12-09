@@ -30,7 +30,7 @@ Dieses Bundle wurde im Laufe der Zeit mit immer mehr Funktionen ausgestattet: Er
 - **Weiteres** - Papierkorb, Referenzen, Sitemaps, Teaser, usw.
 
 ### 🔄 Erweiterte Features
-- **Wiederkehrende Events** - Tägliche, wöchentliche, monatliche, jährliche Muster mit Ausnahmen
+- **Wiederkehrende Events** - Tägliche, wöchentliche, monatliche, jährliche Muster
 - **Social-Media-Integration** - Pro-Event-Sharing-Konfiguration (Facebook, Twitter, LinkedIn, Instagram, WhatsApp)
 - **Kalender** - FullCalendar.js Integration mit Jahres-/Monats-/Wochen-/Listenansicht
 - **iCal-Export** - Einzelne Events oder vollständige Kalender-Abonnements (webcal://), nach Kategorie und Tag filterbar, mit korrekten Zeiten und absoluten Links
@@ -57,11 +57,12 @@ Dieses Bundle wurde im Laufe der Zeit mit immer mehr Funktionen ausgestattet: Er
 composer require manuxi/sulu-event-bundle
 ```
 
-Falls du *nicht* Symfony Flex verwendest, füge das Bundle in `config/bundles.php` hinzu:
+Falls du *nicht* Symfony Flex verwendest, füge das Bundle in `config/bundles.php` hinzu. Das Event-Formular braucht die bedingte Validierung von `manuxi/sulu-block-validation-bundle` (wird mit installiert: der Ort ist Pflicht, außer die Teilnahme ist „Online“), also auch dieses registrieren:
 
 ```php
 return [
     //...
+    Manuxi\SuluBlockValidationBundle\SuluBlockValidationBundle::class => ['all' => true],
     Manuxi\SuluEventBundle\SuluEventBundle::class => ['all' => true],
 ];
 ```

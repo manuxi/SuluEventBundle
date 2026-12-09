@@ -39,7 +39,7 @@ Bei der Erstellung oder Bearbeitung eines Events können Sie im Feld **Standort*
             <strong>{{ event.location.name }}</strong><br>
             {{ event.location.street }} {{ event.location.number }}<br>
             {{ event.location.postalCode }} {{ event.location.city }}<br>
-            {{ event.location.country }}
+            {{ event.location.countryCode }}
         </address>
         
         {% if event.location.notes %}
@@ -71,7 +71,7 @@ Wenn Breiten- und Längengrad gesetzt sind:
 {% set address = [
     event.location.street ~ ' ' ~ event.location.number,
     event.location.postalCode ~ ' ' ~ event.location.city,
-    event.location.country
+    event.location.countryCode
 ]|filter(v => v)|join(', ') %}
 
 <p>{{ address }}</p>
@@ -186,7 +186,7 @@ Für korrektes Event-Markup Standortdaten einbeziehen:
             "streetAddress": "{{ event.location.street }} {{ event.location.number }}",
             "addressLocality": "{{ event.location.city }}",
             "postalCode": "{{ event.location.postalCode }}",
-            "addressCountry": "{{ event.location.country }}"
+            "addressCountry": "{{ event.location.countryCode }}"
         }
         {% if event.location.latitude and event.location.longitude %},
         "geo": {

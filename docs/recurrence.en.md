@@ -2,147 +2,103 @@
 
 ## Overview
 
-The recurrence feature enables the creation of events that repeat on a regular schedule. The system generates individual event occurrences based on recurrence rules.
+An event can repeat on a fixed rhythm. The single dates become events of their own: a console command creates them for the coming days. There are no dates that are only calculated when a page is shown.
 
-## Configuration
+## Settings in the admin
 
-Recurrence settings can be configured for each event in the **Recurrence** tab of the event editor.
+The recurrence is set per event in the **Recurrence** tab (German admin: "Zyklus").
 
-### Recurrence Options
+![img.png](img/recurrence.de.png)
 
-#### Basic Settings
-- **Enable Recurrence**: Activate recurring schedule for this event
-- **Repeat Pattern**: Frequency of recurrence
-    - Daily
-    - Weekly
-    - Monthly
-    - Yearly
-- **Interval**: Repeat every X days/weeks/months/years (e.g., "2" for every 2 weeks)
+- **Recurring event**: switches the recurrence on.
+- **Frequency**: daily, weekly, monthly or yearly.
+- **Interval**: every X days, weeks, months or years (e.g. "2" for every other week).
+- **Weekdays** (weekly only): the weekdays the event takes place on. Without a selection the weekday of the start applies.
+- **Ends**:
+    - **Never**: the recurrence runs without end.
+    - **After count**: the series has this many dates in total, counted from the start of the event.
+    - **Until date**: the last date is on this day at the latest (the day counts).
 
-#### Weekly Recurrence
-When "Weekly" is selected, you can specify:
-- **Weekdays**: Select specific days of the week for the event to recur
+## How the dates are calculated
 
-#### End Conditions
-Choose when the recurrence should stop:
-- **Never**: Event continues indefinitely
-- **After Count**: Stop after a specific number of occurrences
-- **Until Date**: Stop on a specific date
+- The rhythm always starts at the start date of the event, with its time of day. An event on Monday at 18:30 keeps Monday 18:30, whenever the command runs.
+- **Weekly with weekdays**: in every week of the rhythm each selected weekday is a date, from the start date on. Monday and Wednesday with interval 2 gives Monday and Wednesday of every other week.
+- **Monthly and yearly**: same day of the month or same date. Months without that day (the 31st, 29 February) are skipped, as in RFC 5545.
+- The duration (start to end) of the event is kept for every date.
 
-## How It Works
-
-The bundle uses two approaches for handling recurring events:
-
-1. **Virtual Occurrences**: Generate occurrences on-the-fly when displaying calendars
-2. **Physical Occurrences**: Create individual event entries via command
-
-### Virtual Occurrences
-
-When querying events (e.g., for calendar display), the system automatically generates occurrences based on recurrence rules within the requested date range.
-
-### Physical Occurrences
-
-For better performance and indexing, you can generate actual event entries using the provided console command.
-
-## Console Command
-
-Generate event occurrences for the upcoming period:
+## Console command
 
 ```bash
-php bin/console sulu:event:generate-recurring [--lookahead=DAYS]
+php bin/adminconsole sulu:events:generate-recurring [--lookahead=DAYS] [--locale=LOCALE]
 ```
 
-### Parameters
+- `--lookahead`: number of days ahead (default: 90).
+- `--locale`: the locale whose published content is read and into which the dates are written (default: `en`).
 
-- `--lookahead`: Number of days to look ahead (default: 90)
-
-### Example
+The command reads all recurring events of the locale and creates every date within the range as an event of its own, published. Title, subtitle, summary, text, type, location and template are copied. A date counts as existing if an event with the same title already starts at the same time (the event of the series itself or a date of an earlier run); other events on the same day do not matter.
 
 ```bash
-# Generate occurrences for the next 180 days
-php bin/console sulu:event:generate-recurring --lookahead=180
+# dates of the next 180 days in German
+php bin/adminconsole sulu:events:generate-recurring --lookahead=180 --locale=de
 ```
 
-### Scheduling
-
-It's recommended to run this command regularly via cron:
+Run it regularly with cron:
 
 ```bash
-# Run daily at 2:00 AM
-0 2 * * * cd /path/to/project && php bin/console sulu:event:generate-recurring
+# every day at 2:00
+0 2 * * * cd /path/to/project && php bin/adminconsole sulu:events:generate-recurring --locale=de
 ```
 
-## Usage in Code
+## Usage in code
 
-### RecurrenceGenerator Service
-
-The `RecurrenceGenerator` service handles occurrence calculation:
+The service `RecurrenceGenerator` calculates the dates of a series within a range:
 
 ```php
+use Manuxi\SuluEventBundle\Entity\Event;
+use Manuxi\SuluEventBundle\Entity\EventDimensionContent;
 use Manuxi\SuluEventBundle\Service\RecurrenceGenerator;
 
 public function __construct(
-    private RecurrenceGenerator $recurrenceGenerator
+    private RecurrenceGenerator $recurrenceGenerator,
 ) {}
 
-public function generateOccurrences(EventRecurrence $recurrence)
+public function nextDates(Event $event, EventDimensionContent $content): array
 {
-    $start = new \DateTimeImmutable();
-    $end = new \DateTimeImmutable('+90 days');
-    
-    $occurrences = $this->recurrenceGenerator->generateOccurrences(
-        $recurrence,
-        $start,
-        $end
+    return $this->recurrenceGenerator->generateOccurrences(
+        $event->getRecurrence(),       // EventRecurrence
+        $content,                      // provides the start date (getStartDate())
+        new \DateTimeImmutable(),      // start of the range
+        new \DateTimeImmutable('+90 days'), // end of the range
     );
-    
-    // $occurrences is an array of DateTimeInterface objects
-    foreach ($occurrences as $date) {
-        // Process each occurrence date
-    }
+    // array of \DateTimeImmutable, at most 500 dates
 }
 ```
 
-### Checking Recurrence in Templates
+## Recurrence in the template
+
+In the detail template `event` is the content; the settings belong to the event itself (`event.resource`):
 
 ```twig
-{% if event.recurrence and event.recurrence.isRecurring %}
-    <div class="recurrence-info">
-        <p>This event repeats {{ event.recurrence.frequency }}</p>
-        
-        {% if event.recurrence.endType == 'until' %}
-            <p>Until: {{ event.recurrence.until|date('Y-m-d') }}</p>
-        {% elseif event.recurrence.endType == 'count' %}
-            <p>{{ event.recurrence.count }} occurrences</p>
-        {% endif %}
-    </div>
+{% set recurrence = event.resource.recurrence %}
+{% if recurrence and recurrence.isRecurring %}
+    <p>Repeats: {{ recurrence.frequency }}, every {{ recurrence.interval }}</p>
+    {% if recurrence.endType == 'until' %}
+        <p>Until {{ recurrence.until|date('Y-m-d') }}</p>
+    {% elseif recurrence.endType == 'count' %}
+        <p>{{ recurrence.count }} dates</p>
+    {% endif %}
 {% endif %}
 ```
 
-## Recurrence Rules
+## Recurrence rules at a glance
 
-### Daily
-Repeats every X days.
+| Frequency | Example | Values |
+| --- | --- | --- |
+| Daily | every day | `frequency: daily, interval: 1` |
+| Daily | every 3 days | `frequency: daily, interval: 3` |
+| Weekly | Monday and Wednesday | `frequency: weekly, interval: 1, byWeekday: [1, 3]` |
+| Weekly | every other Friday | `frequency: weekly, interval: 2, byWeekday: [5]` |
+| Monthly | every month on the day of the start | `frequency: monthly, interval: 1` |
+| Yearly | every year on the date of the start | `frequency: yearly, interval: 1` |
 
-**Example**: Every day → `frequency: daily, interval: 1`
-
-**Example**: Every 3 days → `frequency: daily, interval: 3`
-
-### Weekly
-Repeats on specific weekdays every X weeks.
-
-**Example**: Every Monday and Wednesday → `frequency: weekly, interval: 1, byWeekday: [1, 3]`
-
-**Example**: Every other Friday → `frequency: weekly, interval: 2, byWeekday: [5]`
-
-### Monthly
-Repeats on the same day of the month every X months.
-
-**Example**: Every month on the 15th → `frequency: monthly, interval: 1`
-
-**Example**: Every 3 months → `frequency: monthly, interval: 3`
-
-### Yearly
-Repeats on the same date every X years.
-
-**Example**: Annual event → `frequency: yearly, interval: 1`
+Weekdays: 1 = Monday to 7 = Sunday.

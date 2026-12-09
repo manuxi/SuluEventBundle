@@ -1,17 +1,29 @@
-## Teaser Provider & Content Resolution
+# Teaser
 
-### Custom Entity Teasers
-Um eigene Entitäten (z.B. Events) in der `teaser_selection` verfügbar zu machen, wurde das `Sulu\Bundle\AdminBundle\Teaser\Provider\TeaserProviderInterface` implementiert.
-Entitäten werden manuell auf `Teaser`-Objekte gemappt.
+Events lassen sich in Sulus Feld `teaser_selection` auswählen: Das Bundle bringt einen Teaser-Provider mit dem Schlüssel `events` mit (`Manuxi\SuluEventBundle\Teaser\EventTeaserProvider`, Tag `sulu.teaser.provider`). Im Admin erscheint im Teaser-Feld der Eintrag „Veranstaltung“.
 
-### Integer IDs in Teaser Selection
-Sulu erwartet in der `teaser_selection` standardmäßig String-IDs (UUIDs). Events nutzen jedoch Integer-IDs. Dies führt normalerweise zu Fehlern im Property Resolver.
+```xml
+<property name="teasers" type="teaser_selection">
+    <meta>
+        <title lang="de">Teaser</title>
+    </meta>
+</property>
+```
 
-**Lösung:**
-Nutzen einen globalen Decorators: `App\Content\PropertyResolver\TeaserSelectionPropertyResolverDecorator`.
-- **Funktion:** Er fängt den Resolver-Prozess ab, prüft auf Integer-IDs in den Items und castet diese hart nach `string`, bevor Sulu sie weiterverarbeitet.
-- **Registrierung:** Er ist in der `services.yaml` mit dem Tag `sulu_content.property_resolver` und `priority: 100` registriert, um vor dem Standard-Resolver zu greifen.
-- **Scope:** Diese Lösung gilt global für alle Bundles der App.
+## Was im Teaser steht
 
-Eine Implementierung des Decorator befindet sich hier und kann als Vorlage dienen: `src/Content/PropertyResolver/TeaserSelectionPropertyResolverDecorator.php`.
-Nachdem der Namespace angepasst und der Service in der `services.yaml` (Vorlage: `src/Resources/config/services-property-resolver-decorator.yaml`) registriert wurde, funktionieren die Event-Teaser.
+Ausgewählt und gespeichert wird die UUID des Events (wie bei Seiten und Artikeln); es gelten nur veröffentlichte Events der Sprache.
+
+| Teaser | Quelle |
+| --- | --- |
+| Titel | Auszug-Titel, sonst Titel des Events |
+| Beschreibung | Zusammenfassung, sonst die ersten 200 Zeichen des Texts, sonst Auszug-Beschreibung (ohne HTML) |
+| „Mehr“-Text | Auszug „Mehr“ |
+| URL | Adresse (Route) des Events |
+| Bild | Bild des Events, sonst Auszug-Bild, sonst Bild des Orts |
+
+Events ohne Titel fehlen in der Ausgabe. Die Reihenfolge entspricht der Auswahl.
+
+## Anpassen
+
+Die `resolve*`-Methoden und `getAttributes()` sind `protected`: Eine eigene Klasse, die `EventTeaserProvider` erweitert und als Service mit dem Tag `{ name: sulu.teaser.provider, alias: events }` registriert wird, kann einzelne Werte ändern oder zusätzliche Attribute liefern.

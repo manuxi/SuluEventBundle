@@ -9,39 +9,43 @@ Er zeigt in der Liste einen Indikator mit der jeweiligen Typ-Farbe.
 
 ## Installation
 
-Der Transformer muss manuell hinzugefügt werden.
+Der Transformer gehört zum JavaScript des Bundles. Er wirkt erst, wenn dieses JavaScript im Admin-Build steckt. Derselbe Schritt schaltet auch den Knopf „Jetzt importieren“ frei ([Import](import.de.md)); wer ihn schon eingebunden hat, beginnt bei Schritt 2.
 
-Dazu unter assets/admin
-1. in der package.json hinzufügen:
-```javascript
-"sulu-event-bundle": "../../vendor/manuxi/sulu-event-bundle/src/Resources"
+Dazu unter `assets/admin`:
+
+1. in der `package.json` die Abhängigkeit hinzufügen:
+```json
+"sulu-event-bundle": "file:../../vendor/manuxi/sulu-event-bundle/src/Resources/js"
 ```
 
-2. in der assets/admin/app.js hinzufügen:
+2. in der `assets/admin/app.js` hinzufügen:
 ```javascript
 import listFieldTransformerRegistry from 'sulu-admin-bundle/containers/List/registries/listFieldTransformerRegistry';
-import {EventTypeColorFieldTransformer} from 'sulu-event-bundle/js';
+import {EventTypeColorFieldTransformer} from 'sulu-event-bundle';
 
 listFieldTransformerRegistry.add('event_type_color', new EventTypeColorFieldTransformer());
 ```
 
-3. unter assets/admin/ installieren und bauen:
+3. unter `assets/admin/` installieren und bauen:
 ```bash
 npm install
 npm run build
 ```
 
-4. xml ins Projekt kopiert werden: 
+4. die Listen-Konfiguration ins Projekt kopieren:
 ```bash
-cp src/Resources/config/lists/events.xml => [Projekt]/config/lists/events.xml
+cp vendor/manuxi/sulu-event-bundle/src/Resources/config/lists/events.xml config/lists/events.xml
 ```
 
-5. Dann folgendes zur kopierten events.xml hinzufügen:
+5. in der kopierten `events.xml` der Eigenschaft `type` den Transformer geben:
 ```xml
-<property name="type" visibility="always" translation="sulu_event.type" sortable="true">
+<property name="type" translation="sulu_event.type" visibility="always">
     <field-name>type</field-name>
-    <entity-name>%sulu.model.event.class%</entity-name>
+    <entity-name>dimensionContent</entity-name>
+    <joins ref="dimensionContent"/>
 
     <transformer type="event_type_color" />
 </property>
 ```
+
+Danach den Cache leeren.

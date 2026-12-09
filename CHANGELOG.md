@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Weekly series with several weekdays produced only the weekday of the start. Every selected weekday of a week of the rhythm is an occurrence now. Rhythm and time of day always start at the start date of the series, also when `sulu:events:generate-recurring` asks from "now". `count` counts from the start of the series, `until` includes its day, monthly and yearly series skip months without the day (RFC 5545), unknown frequencies generate nothing.
+- `sulu:events:generate-recurring` skipped a day as soon as any event was on it. Only an event with the same title and the same start date and time counts as an existing occurrence now.
+- Share links, `og:url` and `twitter:url` use the absolute address of the event page; images get scheme and host of the website. `SocialShareGenerator` takes the `EventUrlResolver` as an optional argument; without it the route path stays.
+- `list_date_format` defaults to `time_labels`, like the shipped configuration.
+
+### Documentation
+
+- Corrected: recurrence (tab, command and options, rules, Twig access), social media (Twig functions and their arguments, profile fields), teaser (provider alias, sources of the fields; English version added), list view (link, date formats are translation keys), locations (`countryCode`), event types (translation keys `sulu_event.types.*`, own `default_type`), list transformer (package path and import as in the import docs).
+- Installation without Symfony Flex registers `SuluBlockValidationBundle` as well.
+
 ## 3.6.2 (2026-12-03)
 
 ### Fixed

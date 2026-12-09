@@ -6,7 +6,7 @@ In der Liste, die man über Events erreicht, gibt es einige Optionen.
 
 ![img.png](img/list-transformer.de.png)
 
-Konfiguration hier: [List-Transformer](docs/list-transformer.de.md) - Typ-Transformer für Listen
+Konfiguration hier: [List-Transformer](list-transformer.de.md) - Typ-Transformer für Listen
 
 ### 2. Überschreiben der Werte für startDate und endDate
 
@@ -40,6 +40,8 @@ sulu_event:
     list_date_format: 'time_labels'  # 'time_labels', 'clock_format', 'default'
 ```
 
+Standard ist `time_labels`.
+
 Optionen für list_date_format:
 - default: Datum, falls Uhrzeit 00:00, wird sie nicht angezeigt
 
@@ -55,15 +57,16 @@ Optionen für list_date_format:
 
 ### Datumsformatierung
 
-Das Format der Datumsinfos werden per Locale-String gehandhabt.
-Standard:
+Das Format der Datumsangaben ist keine Konfiguration, sondern steht in den Admin-Übersetzungen des Bundles (Domain `admin`), je Sprache:
 
 ````yaml
+# z. B. translations/admin.de.yaml im Projekt
 sulu_event:
-    # Formats
     date_format: 'd.m.Y'
     datetime_format: 'd.m.Y H:i'
 ````
+
+Wer ein anderes Format möchte, überschreibt diese beiden Schlüssel in den Übersetzungen des Projekts.
 
 ### Veröffentlichungsstatus
 
