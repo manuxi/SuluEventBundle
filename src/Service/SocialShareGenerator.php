@@ -15,6 +15,7 @@ class SocialShareGenerator
     public function __construct(
         private readonly ContentAggregatorInterface $contentAggregator,
         private readonly MediaManagerInterface $mediaManager,
+        private readonly ?EventUrlResolver $urlResolver = null,
     ) {
     }
 
@@ -32,7 +33,7 @@ class SocialShareGenerator
             return [];
         }
 
-        $url = urlencode($this->getEventUrl($dimensionContent));
+        $url = urlencode($this->getEventUrl($dimensionContent, $locale));
         $title = urlencode($dimensionContent->getTitle() ?? '');
 
         $customText = $settings->getCustomShareText()
@@ -68,7 +69,7 @@ class SocialShareGenerator
         $tags = [
             'og:type' => 'event',
             'og:title' => $dimensionContent->getTitle() ?? '',
-            'og:url' => $this->getEventUrl($dimensionContent),
+            'og:url' => $this->getEventUrl($dimensionContent, $locale),
         ];
 
         if ($startDate = $dimensionContent->getStartDate()) {
@@ -81,7 +82,7 @@ class SocialShareGenerator
 
         if ($image = $dimensionContent->getImage()) {
             $media = $this->mediaManager->getById($image->getId(), $locale);
-            $tags['og:image'] = $media->getUrl();
+            $tags['og:image'] = $this->absoluteUrl((string) $media->getUrl(), $dimensionContent, $locale);
         }
 
         if ($endDate = $dimensionContent->getEndDate()) {
@@ -106,7 +107,7 @@ class SocialShareGenerator
         $tags = [
             'twitter:card' => 'summary_large_image',
             'twitter:title' => $dimensionContent->getTitle() ?? '',
-            'twitter:url' => $this->getEventUrl($dimensionContent),
+            'twitter:url' => $this->getEventUrl($dimensionContent, $locale),
         ];
 
         if ($dimensionContent->getSummary()) {
@@ -115,7 +116,7 @@ class SocialShareGenerator
 
         if ($image = $dimensionContent->getImage()) {
             $media = $this->mediaManager->getById($image->getId(), $locale);
-            $tags['twitter:image'] = $media->getUrl();
+            $tags['twitter:image'] = $this->absoluteUrl((string) $media->getUrl(), $dimensionContent, $locale);
         }
 
         // Add Twitter handle if configured
@@ -127,9 +128,37 @@ class SocialShareGenerator
         return $tags;
     }
 
-    private function getEventUrl(EventDimensionContent $dimensionContent): string
+    /**
+     * The absolute url of the event page (domain of the event's webspace and locale), as share links and og:url need
+     * it; without a url resolver or a url for the locale, the path of the route.
+     */
+    private function getEventUrl(EventDimensionContent $dimensionContent, string $locale): string
     {
+        $url = $this->urlResolver?->findUrl($dimensionContent, $locale);
+        if (null !== $url && '' !== $url) {
+            return $url;
+        }
+
         $route = $dimensionContent->getRoute();
+
         return $route ? $route->getSlug() : '';
+    }
+
+    /**
+     * Media urls are paths ("/media/12/download/..."); scheme and host of the event's website are put in front.
+     */
+    private function absoluteUrl(string $url, EventDimensionContent $dimensionContent, string $locale): string
+    {
+        if (!\str_starts_with($url, '/') || \str_starts_with($url, '//')) {
+            return $url;
+        }
+
+        $siteUrl = $this->urlResolver?->findSiteUrl($dimensionContent, $locale);
+        $parts = null !== $siteUrl ? \parse_url($siteUrl) : false;
+        if (!\is_array($parts) || !isset($parts['scheme'], $parts['host'])) {
+            return $url;
+        }
+
+        return $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') . $url;
     }
 }
