@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- `sulu:events:generate-recurring` stopped at once with a Doctrine error: `EventRepository::findRecurringEvents()` looked for the recurrence on the dimension content, but it is stored on the event. It finds the events with a switched-on recurrence and draft content in the locale now.
 - Weekly series with several weekdays produced only the weekday of the start. Every selected weekday of a week of the rhythm is an occurrence now. Rhythm and time of day always start at the start date of the series, also when `sulu:events:generate-recurring` asks from "now". `count` counts from the start of the series, `until` includes its day, monthly and yearly series skip months without the day (RFC 5545), unknown frequencies generate nothing.
 - `sulu:events:generate-recurring` skipped a day as soon as any event was on it. Only an event with the same title and the same start date and time counts as an existing occurrence now.
 - Share links, `og:url` and `twitter:url` use the absolute address of the event page; images get scheme and host of the website. `SocialShareGenerator` takes the `EventUrlResolver` as an optional argument; without it the route path stays.
