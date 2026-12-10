@@ -35,7 +35,7 @@ php bin/adminconsole sulu:events:generate-recurring [--lookahead=DAYS] [--locale
 - `--lookahead`: number of days ahead (default: 90).
 - `--locale`: the locale whose published content is read and into which the dates are written (default: `en`).
 
-The command reads all recurring events of the locale and creates every date within the range as an event of its own, published. Title, subtitle, summary, text, type, location and template are copied. A date counts as existing if an event with the same title already starts at the same time (the event of the series itself or a date of an earlier run); other events on the same day do not matter.
+The command reads all recurring events of the locale and creates every date within the range as an event of its own, published. Title, subtitle, summary, text, type, location and template are copied. The address is the one of the series with the date of the occurrence (`/events/course` → `/events/course-2027-04-12`). A series that is only a draft in the locale is skipped with a hint; its dates are created once it is published. If the series starts further ahead than `--lookahead`, nothing is created yet. A date counts as existing if an event with the same title already starts at the same time (the event of the series itself or a date of an earlier run); other events on the same day do not matter.
 
 ```bash
 # dates of the next 180 days in German

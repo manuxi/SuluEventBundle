@@ -11,6 +11,7 @@ use Manuxi\SuluEventBundle\Repository\EventRepository;
 use Manuxi\SuluEventBundle\Service\RecurrenceGenerator;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
+use Sulu\Content\Domain\Exception\ContentNotFoundException;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -81,11 +82,18 @@ class GenerateRecurringEventsCommand extends Command
         $rangeEnd = new \DateTimeImmutable("+{$lookahead} days");
 
         foreach ($recurringEvents as $event) {
-            /** @var EventDimensionContent $dimensionContent */
-            $dimensionContent = $this->contentManager->resolve($event, [
-                'locale' => $locale,
-                'stage' => DimensionContentInterface::STAGE_LIVE,
-            ]);
+            // the dates are copied from the published series; a series that is only a draft in this locale is skipped
+            try {
+                /** @var EventDimensionContent $dimensionContent */
+                $dimensionContent = $this->contentManager->resolve($event, [
+                    'locale' => $locale,
+                    'stage' => DimensionContentInterface::STAGE_LIVE,
+                ]);
+            } catch (ContentNotFoundException) {
+                $io->warning(sprintf('Event %s is not published in "%s", its series is skipped. Publish it to generate its dates.', $event->getId(), $locale));
+                $skipped++;
+                continue;
+            }
 
             if (!$dimensionContent instanceof EventDimensionContent) {
                 $io->warning(sprintf('Could not resolve dimension content for event #%s', $event->getId()));
@@ -154,11 +162,16 @@ class GenerateRecurringEventsCommand extends Command
         $events = $this->eventRepository->findByFilters(['locale' => $locale]);
 
         foreach ($events as $event) {
-            /** @var EventDimensionContent $dimensionContent */
-            $dimensionContent = $this->contentManager->resolve($event, [
-                'locale' => $locale,
-                'stage' => DimensionContentInterface::STAGE_DRAFT,
-            ]);
+            try {
+                /** @var EventDimensionContent $dimensionContent */
+                $dimensionContent = $this->contentManager->resolve($event, [
+                    'locale' => $locale,
+                    'stage' => DimensionContentInterface::STAGE_DRAFT,
+                ]);
+            } catch (ContentNotFoundException) {
+                // an event without content in this locale cannot be an occurrence of the series
+                continue;
+            }
 
             if (!$dimensionContent instanceof EventDimensionContent) {
                 continue;
@@ -183,8 +196,6 @@ class GenerateRecurringEventsCommand extends Command
         string $locale
     ): Event {
         $newEvent = new Event();
-        $this->entityManager->persist($newEvent);
-        $this->entityManager->flush();
 
         $parentStartDate = $parentDimensionContent->getStartDate();
         $parentEndDate = $parentDimensionContent->getEndDate();
@@ -209,13 +220,32 @@ class GenerateRecurringEventsCommand extends Command
             'template' => $parentDimensionContent->getTemplateKey(),
         ];
 
-        $this->contentManager->persist($newEvent, $data, [
-            'locale' => $locale,
-        ]);
+        // the address is mandatory: the one of the series with the date of the occurrence
+        $parentSlug = $parentDimensionContent->getRoute()?->getSlug();
+        if (null !== $parentSlug && '' !== $parentSlug) {
+            $data['url'] = rtrim($parentSlug, '/') . '-' . $newStartDate->format('Y-m-d');
+        }
 
-        $this->contentWorkflow->apply($newEvent, $data, WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH, [
-            'locale' => $locale,
-        ]);
+        // like EventController::postAction(): write the draft and flush (that creates the route), then publish
+        $this->entityManager->persist($newEvent);
+        try {
+            $this->contentManager->persist($newEvent, $data, [
+                'locale' => $locale,
+                'stage' => DimensionContentInterface::STAGE_DRAFT,
+            ]);
+            $this->entityManager->flush();
+
+            $this->contentWorkflow->apply($newEvent, ['locale' => $locale], WorkflowInterface::WORKFLOW_TRANSITION_PUBLISH);
+            $this->entityManager->flush();
+        } catch (\Throwable $exception) {
+            // do not leave a half-made event behind
+            if ($this->entityManager->contains($newEvent)) {
+                $this->entityManager->remove($newEvent);
+                $this->entityManager->flush();
+            }
+
+            throw $exception;
+        }
 
         return $newEvent;
     }

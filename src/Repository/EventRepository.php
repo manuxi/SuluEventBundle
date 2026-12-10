@@ -297,6 +297,11 @@ class EventRepository extends ServiceEntityRepository
         $qb->setParameter('stage', DimensionContentInterface::STAGE_DRAFT);
         $qb->setParameter('version', DimensionContentInterface::CURRENT_VERSION);
 
+        // The command resolves the events with the content manager, which needs the complete collection of the
+        // dimension contents loaded (see createLiveFeedQueryBuilder()).
+        $qb->leftJoin('event.dimensionContents', 'allDimensionContents')
+            ->addSelect('allDimensionContents');
+
         return $qb->getQuery()->getResult();
     }
 

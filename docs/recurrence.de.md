@@ -35,7 +35,7 @@ php bin/adminconsole sulu:events:generate-recurring [--lookahead=TAGE] [--locale
 - `--lookahead`: Anzahl der Tage im Voraus (Standard: 90).
 - `--locale`: Sprache, deren veröffentlichte Inhalte gelesen und in die die Termine geschrieben werden (Standard: `en`).
 
-Der Befehl liest alle wiederkehrenden Events der Sprache und legt jeden Termin im Zeitraum als eigenes, veröffentlichtes Event an. Übernommen werden Titel, Untertitel, Zusammenfassung, Text, Typ, Ort und Template. Ein Termin gilt als vorhanden, wenn schon ein Event mit gleichem Titel zur gleichen Zeit beginnt (das Event der Serie selbst oder ein Termin aus einem früheren Lauf); andere Events am selben Tag stören nicht.
+Der Befehl liest alle wiederkehrenden Events der Sprache und legt jeden Termin im Zeitraum als eigenes, veröffentlichtes Event an. Übernommen werden Titel, Untertitel, Zusammenfassung, Text, Typ, Ort und Template. Die Adresse ist die der Serie mit dem Datum des Termins (`/events/kurs` → `/events/kurs-2027-04-12`). Eine Serie, die in der Sprache nur als Entwurf existiert, wird mit Hinweis übersprungen; erst nach dem Veröffentlichen entstehen ihre Termine. Liegt der Beginn der Serie weiter in der Zukunft als `--lookahead`, entsteht noch nichts. Ein Termin gilt als vorhanden, wenn schon ein Event mit gleichem Titel zur gleichen Zeit beginnt (das Event der Serie selbst oder ein Termin aus einem früheren Lauf); andere Events am selben Tag stören nicht.
 
 ```bash
 # Termine der nächsten 180 Tage auf Deutsch erzeugen
