@@ -8,8 +8,11 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Manuxi\SuluEventBundle\Entity\Event;
 use Manuxi\SuluEventBundle\Entity\EventDimensionContent;
 use Manuxi\SuluEventBundle\Entity\EventSocialSettings;
+use Manuxi\SuluEventBundle\Service\EventUrlResolver;
 use Manuxi\SuluEventBundle\Service\SocialShareGenerator;
 use PHPUnit\Framework\TestCase;
+use Sulu\Bundle\MediaBundle\Api\Media;
+use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Content\Application\ContentAggregator\ContentAggregatorInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -85,5 +88,72 @@ class SocialShareGeneratorTest extends TestCase
 
         $this->assertArrayHasKey('og:title', $tags);
         $this->assertEquals('OG Event', $tags['og:title']);
+    }
+
+    /**
+     * An event with an image, aggregated for any locale, and a generator with a url resolver for "de".
+     */
+    private function generatorWithUrls(): array
+    {
+        $event = $this->createMock(Event::class);
+        $content = $this->createMock(EventDimensionContent::class);
+        $route = $this->createMock(Route::class);
+        $route->method('getSlug')->willReturn('/events/summer-party');
+        $content->method('getRoute')->willReturn($route);
+        $content->method('getTitle')->willReturn('Summer party');
+        $image = $this->createMock(MediaInterface::class);
+        $image->method('getId')->willReturn(12);
+        $content->method('getImage')->willReturn($image);
+        $this->contentAggregator->method('aggregate')->willReturn($content);
+
+        $media = $this->createMock(Media::class);
+        $media->method('getUrl')->willReturn('/media/12/download/party.jpg?v=1');
+        $this->mediaManager->method('getById')->willReturn($media);
+
+        $urlResolver = $this->createMock(EventUrlResolver::class);
+        $urlResolver->method('findUrl')->willReturn('https://example.org/de/events/summer-party');
+        $urlResolver->method('findSiteUrl')->willReturn('https://example.org/de');
+
+        $socialSettings = new EventSocialSettings($event);
+        $socialSettings->setEnableSharing(true);
+        $socialSettings->setPlatforms(['facebook', 'email']);
+        $event->method('getSocialSettings')->willReturn($socialSettings);
+
+        return [$event, new SocialShareGenerator($this->contentAggregator, $this->mediaManager, $urlResolver)];
+    }
+
+    public function testShareLinksUseTheAbsoluteUrlOfTheEvent(): void
+    {
+        [$event, $generator] = $this->generatorWithUrls();
+
+        $links = $generator->generateShareLinks($event, 'de');
+
+        $this->assertStringContainsString('u=' . \urlencode('https://example.org/de/events/summer-party'), $links['facebook']);
+        $this->assertStringContainsString(\urlencode('https://example.org/de/events/summer-party'), $links['email']);
+    }
+
+    public function testOpenGraphAndTwitterTagsUseAbsoluteUrls(): void
+    {
+        [$event, $generator] = $this->generatorWithUrls();
+
+        $og = $generator->generateOpenGraphTags($event, 'de');
+        $twitter = $generator->generateTwitterCardTags($event, 'de');
+
+        $this->assertSame('https://example.org/de/events/summer-party', $og['og:url']);
+        $this->assertSame('https://example.org/media/12/download/party.jpg?v=1', $og['og:image']);
+        $this->assertSame('https://example.org/de/events/summer-party', $twitter['twitter:url']);
+        $this->assertSame('https://example.org/media/12/download/party.jpg?v=1', $twitter['twitter:image']);
+    }
+
+    public function testWithoutUrlResolverThePathOfTheRouteIsUsed(): void
+    {
+        $event = $this->createMock(Event::class);
+        $content = $this->createMock(EventDimensionContent::class);
+        $route = $this->createMock(Route::class);
+        $route->method('getSlug')->willReturn('/events/summer-party');
+        $content->method('getRoute')->willReturn($route);
+        $this->contentAggregator->method('aggregate')->willReturn($content);
+
+        $this->assertSame('/events/summer-party', $this->generator->generateOpenGraphTags($event, 'de')['og:url']);
     }
 }
