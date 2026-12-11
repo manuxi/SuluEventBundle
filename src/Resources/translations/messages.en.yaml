@@ -11,6 +11,15 @@ sulu_event:
     footer: "Footer"
     action:
         website: "Visit Website"
+    share_event: "Share event"
+    follow_us: "Follow us"
+    share:
+        facebook: "Facebook"
+        twitter: "X (Twitter)"
+        linkedin: "LinkedIn"
+        whatsapp: "WhatsApp"
+        instagram: "Instagram"
+        email: "Email"
     add_to_calendar: "Add to calendar"
     display:
         scheduled: "The event takes place."

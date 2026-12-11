@@ -10,9 +10,16 @@
 - `sulu:events:generate-recurring` skipped a day as soon as any event was on it. Only an event with the same title and the same start date and time counts as an existing occurrence now.
 - Share links, `og:url` and `twitter:url` use the absolute address of the event page; images get scheme and host of the website. `SocialShareGenerator` takes the `EventUrlResolver` as an optional argument; without it the route path stays.
 - `list_date_format` defaults to `time_labels`, like the shipped configuration.
+- The share block of the event page never appeared: `event.html.twig` asked the content of the event for `socialSettings`, which only the event itself (`event.resource`) has. The block is now `partials/social_share.html.twig`; it lists the links of the enabled platforms and the profile links, with texts in the website translations (`sulu_event.share_event`, `sulu_event.follow_us`, `sulu_event.share.*`).
+- The link dialog of the text editor showed published events as unpublished: Sulu 3 leaves the workflow place of the live content empty, so the link provider counts a live row as published now.
+
+### Removed
+
+- The debug command `sulu:debug:teaser` and its service file `services-debug.yaml`, which was never loaded.
 
 ### Documentation
 
+- Social media: the share block of the event page and how to include it in an own template.
 - Corrected: recurrence (tab, command and options, rules, Twig access), social media (Twig functions and their arguments, profile fields), teaser (provider alias, sources of the fields; English version added), list view (link, date formats are translation keys), locations (`countryCode`), event types (translation keys `sulu_event.types.*`, own `default_type`), list transformer (package path and import as in the import docs).
 - Installation without Symfony Flex registers `SuluBlockValidationBundle` as well.
 

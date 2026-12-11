@@ -1,0 +1,41 @@
+{# Share links and profile links of an event. `event` is the content of the event (EventDimensionContent), the settings belong to the event itself (event.resource). #}
+{% set settings = event.resource.socialSettings|default(null) %}
+{% if settings and settings.enableSharing %}
+    {% set shareLinks = event_social_shares(event.resource, app.request.locale) %}
+    {% set profiles = {
+        'facebook': settings.facebookUrl,
+        'instagram': settings.instagramUrl,
+        'linkedin': settings.linkedinUrl,
+        'twitter': settings.twitterHandle ? 'https://twitter.com/' ~ settings.twitterHandle|trim('@', 'left') : null,
+    }|filter(url => url) %}
+    {% if shareLinks is not empty or profiles is not empty %}
+        <div class="footer-container">
+            <div class="card mb-3">
+                <div class="card-body">
+                    {% if shareLinks is not empty %}
+                        <div class="social-share">
+                            <h3>{{ 'sulu_event.share_event'|trans }}</h3>
+                            <div class="share-buttons">
+                                {% for platform, url in shareLinks %}
+                                    <a href="{{ url }}" class="btn btn-{{ platform }}"{% if platform != 'email' %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                                        <i class="{{ platform == 'email' ? 'fas fa-envelope' : 'fab fa-' ~ platform }}"></i> {{ ('sulu_event.share.' ~ platform)|trans }}
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                    {% if profiles is not empty %}
+                        <div class="social-profiles">
+                            <h4>{{ 'sulu_event.follow_us'|trans }}</h4>
+                            {% for platform, url in profiles %}
+                                <a href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ('sulu_event.share.' ~ platform)|trans }}">
+                                    <i class="fab fa-{{ platform }}"></i>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endif %}
