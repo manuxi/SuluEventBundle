@@ -276,11 +276,18 @@ class EventRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
+    /**
+     * Events with a switched-on recurrence (stored on the event, not on its dimension content) and draft content in
+     * the locale.
+     *
+     * @return Event[]
+     */
     public function findRecurringEvents(string $locale): array
     {
         $qb = $this->createQueryBuilder('event');
 
-        $qb->leftJoin(
+        $qb->innerJoin('event.recurrence', 'recurrence', 'WITH', 'recurrence.isRecurring = true');
+        $qb->innerJoin(
             'event.dimensionContents',
             'dimensionContent',
             'WITH',
@@ -290,7 +297,10 @@ class EventRepository extends ServiceEntityRepository
         $qb->setParameter('stage', DimensionContentInterface::STAGE_DRAFT);
         $qb->setParameter('version', DimensionContentInterface::CURRENT_VERSION);
 
-        $qb->where('dimensionContent.recurrence IS NOT NULL');
+        // The command resolves the events with the content manager, which needs the complete collection of the
+        // dimension contents loaded (see createLiveFeedQueryBuilder()).
+        $qb->leftJoin('event.dimensionContents', 'allDimensionContents')
+            ->addSelect('allDimensionContents');
 
         return $qb->getQuery()->getResult();
     }

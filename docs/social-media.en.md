@@ -25,26 +25,37 @@ Social settings can be configured for each event individually in the **Social Me
 #### Social Media Profiles
 Link your social media profiles to be included in event promotions:
 - **Facebook URL**: Your Facebook page or profile URL
-- **Twitter Handle**: Your Twitter/X username (without @)
-- **Instagram URL**: Your Instagram profile URL
+- **Twitter Handle**: Your Twitter/X username (without @), used for `twitter:site`
+- **Instagram URL**: Your Instagram profile URL (Instagram has no share link; the "instagram" entry is this URL)
 - **LinkedIn URL**: Your LinkedIn company or profile URL
 
 #### Custom Content
-- **Custom Share Text**: Override the default share text with custom content
-- **Target Groups**: Define specific target audiences for this event
+- **Custom Share Text**: Replaces the title of the event as text of the share links
+- **Target Groups**: Free text for your own templates; the bundle does not evaluate it
 
 ## Usage in Templates
 
+In the detail template `event` is the content of the event; the settings and the Twig functions need the event itself, `event.resource`.
+
+### Twig functions
+
+| Function | Returns |
+| --- | --- |
+| `event_social_shares(event.resource, locale)` | Share links of the enabled platforms, keyed by platform (`facebook`, `twitter`, `linkedin`, `whatsapp`, `instagram`, `email`); empty if sharing is off |
+| `event_og_tags(event.resource, locale)` | Open Graph tags (`og:type`, `og:title`, `og:url`, `og:description`, `og:image`, `event:start_time`, `event:end_time`, `event:location`) |
+| `event_twitter_tags(event.resource, locale)` | Twitter card tags (`twitter:card`, `twitter:title`, `twitter:url`, `twitter:description`, `twitter:image`, `twitter:site`) |
+
+The urls (`og:url`, the url inside the share links) are absolute: domain of the event's webspace and locale plus the address of the event. Images get scheme and host of the website. If the website has no url for the locale, the path of the event is used.
+
 ### Display Share Buttons
 
-```html
-{% if event.socialSettings and event.socialSettings.enableSharing %}
+```twig
+{% set settings = event.resource.socialSettings %}
+{% if settings and settings.enableSharing %}
+    {% set shareLinks = event_social_shares(event.resource, app.request.locale) %}
     <div class="social-share">
-        {% for platform in event.socialSettings.platforms %}
-            <a href="{{ social_share_url(event, platform) }}" 
-               class="share-{{ platform }}"
-               target="_blank"
-               rel="noopener noreferrer">
+        {% for platform, url in shareLinks %}
+            <a href="{{ url }}" class="share-{{ platform }}" target="_blank" rel="noopener noreferrer">
                 Share on {{ platform|capitalize }}
             </a>
         {% endfor %}
@@ -52,133 +63,39 @@ Link your social media profiles to be included in event promotions:
 {% endif %}
 ```
 
-### Twig Functions
+### Social profiles
 
-The bundle provides the following Twig functions:
+The profile urls are fields of the settings:
 
-#### `social_share_url(event, platform)`
-
-Generates a sharing URL for the specified platform.
-
-```html
-{{ social_share_url(event, 'facebook') }}
-```
-
-**Supported platforms:**
-- `facebook` - Share on Facebook
-- `twitter` - Share on Twitter/X
-- `linkedin` - Share on LinkedIn
-- `whatsapp` - Share via WhatsApp
-- `email` - Share via Email
-
-#### `social_profile_url(event, platform)`
-
-Returns the social media profile URL for the event.
-
-```html
-{% if social_profile_url(event, 'instagram') %}
-    <a href="{{ social_profile_url(event, 'instagram') }}">
-        Follow us on Instagram
-    </a>
+```twig
+{% set settings = event.resource.socialSettings %}
+{% if settings and settings.instagramUrl %}
+    <a href="{{ settings.instagramUrl }}">Follow us on Instagram</a>
 {% endif %}
-```
-
-### Complete Example
-
-```html
-<article class="event-detail">
-    <h1>{{ event.title }}</h1>
-    
-    {% if event.socialSettings and event.socialSettings.enableSharing %}
-        <div class="social-sharing">
-            <h3>Share this Event</h3>
-            
-            <div class="share-buttons">
-                {% if event.socialSettings.isPlatformEnabled('facebook') %}
-                    <a href="{{ social_share_url(event, 'facebook') }}" 
-                       class="btn btn-facebook"
-                       target="_blank">
-                        <i class="fab fa-facebook"></i> Share
-                    </a>
-                {% endif %}
-                
-                {% if event.socialSettings.isPlatformEnabled('twitter') %}
-                    <a href="{{ social_share_url(event, 'twitter') }}" 
-                       class="btn btn-twitter"
-                       target="_blank">
-                        <i class="fab fa-twitter"></i> Tweet
-                    </a>
-                {% endif %}
-                
-                {% if event.socialSettings.isPlatformEnabled('linkedin') %}
-                    <a href="{{ social_share_url(event, 'linkedin') }}" 
-                       class="btn btn-linkedin"
-                       target="_blank">
-                        <i class="fab fa-linkedin"></i> Share
-                    </a>
-                {% endif %}
-                
-                {% if event.socialSettings.isPlatformEnabled('whatsapp') %}
-                    <a href="{{ social_share_url(event, 'whatsapp') }}" 
-                       class="btn btn-whatsapp"
-                       target="_blank">
-                        <i class="fab fa-whatsapp"></i> Send
-                    </a>
-                {% endif %}
-                
-                {% if event.socialSettings.isPlatformEnabled('email') %}
-                    <a href="{{ social_share_url(event, 'email') }}" 
-                       class="btn btn-email">
-                        <i class="fas fa-envelope"></i> Email
-                    </a>
-                {% endif %}
-            </div>
-        </div>
-        
-        <div class="social-profiles">
-            <h3>Follow Us</h3>
-            {% if social_profile_url(event, 'facebook') %}
-                <a href="{{ social_profile_url(event, 'facebook') }}">Facebook</a>
-            {% endif %}
-            {% if social_profile_url(event, 'instagram') %}
-                <a href="{{ social_profile_url(event, 'instagram') }}">Instagram</a>
-            {% endif %}
-        </div>
-    {% endif %}
-</article>
 ```
 
 ## Share URL Formats
 
-The generated URLs follow standard social media sharing formats:
-
-- **Facebook**: `https://www.facebook.com/sharer/sharer.php?u={url}`
-- **Twitter**: `https://twitter.com/intent/tweet?text={text}&url={url}`
-- **LinkedIn**: `https://www.linkedin.com/sharing/share-offsite/?url={url}`
+- **Facebook**: `https://www.facebook.com/sharer/sharer.php?u={url}&quote={text}`
+- **Twitter**: `https://twitter.com/intent/tweet?url={url}&text={text}`
+- **LinkedIn**: `https://www.linkedin.com/sharing/share-offsite/?url={url}&summary={text}`
 - **WhatsApp**: `https://wa.me/?text={text}%20{url}`
-- **Email**: `mailto:?subject={subject}&body={body}`
+- **Email**: `mailto:?subject={title}&body={url}`
 
-## Custom Share Text
-
-If a custom share text is configured, it will be used instead of the event's default title and description. This allows for:
-- Optimized social media messaging
-- Hashtag inclusion
-- Call-to-action phrases
-- Platform-specific formatting
+`{text}` is the custom share text, otherwise the title of the event.
 
 ## Meta Tags
 
-For optimal social media sharing, ensure your event detail template includes Open Graph and Twitter Card meta tags:
-
-```html
-<meta property="og:title" content="{{ event.title }}" />
-<meta property="og:description" content="{{ event.summary }}" />
-<meta property="og:url" content="{{ app.request.schemeAndHttpHost ~ event.routePath }}" />
-<meta property="og:image" content="{{ event.image.url }}" />
-<meta property="og:type" content="event" />
-
-<meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="{{ event.title }}" />
-<meta name="twitter:description" content="{{ event.summary }}" />
-<meta name="twitter:image" content="{{ event.image.url }}" />
+```twig
+{% block meta %}
+    {{ parent() }}
+    {% for property, content in event_og_tags(event.resource, app.request.locale) %}
+        <meta property="{{ property }}" content="{{ content }}">
+    {% endfor %}
+    {% for name, content in event_twitter_tags(event.resource, app.request.locale) %}
+        <meta name="{{ name }}" content="{{ content }}">
+    {% endfor %}
+{% endblock %}
 ```
+
+`event_detail_example.html.twig` in the bundle shows both in a complete template.

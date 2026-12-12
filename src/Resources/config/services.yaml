@@ -332,6 +332,7 @@ services:
         arguments:
             - '@sulu_content.content_aggregator'
             - '@sulu_media.media_manager'
+            - '@sulu_event.url_resolver'
 
     # Reference refresher
     Manuxi\SuluEventBundle\Reference\EventReferenceRefresher:

@@ -62,6 +62,14 @@ class SuluEventExtensionTest extends TestCase
         self::assertNull($container->getParameter('sulu_event.timezone'));
     }
 
+    public function testListDateFormatDefaultsToTimeLabelsLikeTheShippedConfig(): void
+    {
+        $container = new ContainerBuilder();
+        (new SuluEventExtension())->load([], $container);
+
+        self::assertSame('time_labels', $container->getParameter('sulu_event.list_date_format'));
+    }
+
     public function testTimezoneCanBeConfigured(): void
     {
         $container = new ContainerBuilder();

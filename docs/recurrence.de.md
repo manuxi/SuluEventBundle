@@ -2,149 +2,103 @@
 
 ## Übersicht
 
-Das Wiederholungs-Feature ermöglicht die Erstellung von Events, die sich nach einem regelmäßigen Zeitplan wiederholen. Das System generiert individuelle Event-Vorkommen basierend auf Wiederholungsregeln.
+Ein Event kann sich nach einem festen Rhythmus wiederholen. Die einzelnen Termine entstehen als eigene Events: Ein Konsolen-Befehl legt sie für die kommenden Tage an. Termine, die nur beim Anzeigen berechnet werden, gibt es nicht.
 
-## Konfiguration
+## Einstellungen im Admin
 
-Wiederholungseinstellungen können für jedes Event im Tab **Wiederholung** des Event-Editors konfiguriert werden.
-
-### Wiederholungsoptionen
+Die Wiederholung wird je Event im Reiter **Zyklus** eingestellt.
 
 ![img.png](img/recurrence.de.png)
 
-#### Basiseinstellungen
-- **Wiederholung aktivieren**: Wiederkehrenden Zeitplan für dieses Event aktivieren
-- **Wiederholungsmuster**: Häufigkeit der Wiederholung
-    - Täglich
-    - Wöchentlich
-    - Monatlich
-    - Jährlich
-- **Intervall**: Wiederholung alle X Tage/Wochen/Monate/Jahre (z.B. "2" für alle 2 Wochen)
+- **Wiederkehrende Veranstaltung**: schaltet die Wiederholung ein.
+- **Wiederholungsrhythmus**: Täglich, Wöchentlich, Monatlich oder Jährlich.
+- **Intervall**: alle X Tage, Wochen, Monate oder Jahre (z. B. „2“ für jede zweite Woche).
+- **Wochentage** (nur wöchentlich): die Wochentage, an denen das Event stattfindet. Ohne Auswahl gilt der Wochentag des Starts.
+- **Endet**:
+    - **Nie**: Die Wiederholung läuft ohne Ende.
+    - **Nach Anzahl**: Die Serie hat insgesamt so viele Termine, gezählt ab dem Start des Events.
+    - **Bis Datum**: Der letzte Termin liegt spätestens an diesem Tag (der Tag zählt mit).
 
-#### Wöchentliche Wiederholung
-Bei Auswahl von "Wöchentlich" können Sie festlegen:
-- **Wochentage**: Bestimmte Wochentage auswählen, an denen das Event stattfinden soll
+## Wie die Termine berechnet werden
 
-#### Endbedingungen
-Wählen Sie, wann die Wiederholung enden soll:
-- **Nie**: Event wiederholt sich unbegrenzt
-- **Nach Anzahl**: Nach einer bestimmten Anzahl von Vorkommen beenden
-- **Bis Datum**: An einem bestimmten Datum beenden
+- Der Rhythmus beginnt immer am Startdatum des Events, mit dessen Uhrzeit. Ein Event am Montag um 18:30 behält Montag 18:30, egal wann der Befehl läuft.
+- **Wöchentlich mit Wochentagen**: In jeder Woche des Rhythmus ist jeder gewählte Wochentag ein Termin, ab dem Startdatum. Montag und Mittwoch mit Intervall 2 ergibt Montag und Mittwoch jeder zweiten Woche.
+- **Monatlich und jährlich**: gleicher Tag im Monat bzw. gleiches Datum. Monate ohne diesen Tag (der 31., der 29. Februar) werden übersprungen, wie in RFC 5545.
+- Die Dauer (Start bis Ende) des Events wird für jeden Termin übernommen.
 
-## Funktionsweise
-
-Das Bundle verwendet zwei Ansätze für wiederkehrende Events:
-
-1. **Virtuelle Vorkommen**: Vorkommen werden spontan beim Anzeigen von Kalendern generiert
-2. **Physische Vorkommen**: Individuelle Event-Einträge werden per Kommando erstellt
-
-### Virtuelle Vorkommen
-
-Bei Event-Abfragen (z.B. für Kalenderdarstellung) generiert das System automatisch Vorkommen basierend auf Wiederholungsregeln innerhalb des angefragten Datumsbereichs.
-
-### Physische Vorkommen
-
-Für bessere Performance und Indizierung können Sie tatsächliche Event-Einträge mit dem bereitgestellten Konsolen-Kommando generieren.
-
-## Konsolen-Kommando
-
-Event-Vorkommen für den kommenden Zeitraum generieren:
+## Konsolen-Befehl
 
 ```bash
-php bin/console sulu:event:generate-recurring [--lookahead=TAGE]
+php bin/adminconsole sulu:events:generate-recurring [--lookahead=TAGE] [--locale=SPRACHE]
 ```
 
-### Parameter
+- `--lookahead`: Anzahl der Tage im Voraus (Standard: 90).
+- `--locale`: Sprache, deren veröffentlichte Inhalte gelesen und in die die Termine geschrieben werden (Standard: `en`).
 
-- `--lookahead`: Anzahl der Tage im Voraus (Standard: 90)
-
-### Beispiel
+Der Befehl liest alle wiederkehrenden Events der Sprache und legt jeden Termin im Zeitraum als eigenes, veröffentlichtes Event an. Übernommen werden Titel, Untertitel, Zusammenfassung, Text, Typ, Ort und Template. Die Adresse ist die der Serie mit dem Datum des Termins (`/events/kurs` → `/events/kurs-2027-04-12`). Eine Serie, die in der Sprache nur als Entwurf existiert, wird mit Hinweis übersprungen; erst nach dem Veröffentlichen entstehen ihre Termine. Liegt der Beginn der Serie weiter in der Zukunft als `--lookahead`, entsteht noch nichts. Ein Termin gilt als vorhanden, wenn schon ein Event mit gleichem Titel zur gleichen Zeit beginnt (das Event der Serie selbst oder ein Termin aus einem früheren Lauf); andere Events am selben Tag stören nicht.
 
 ```bash
-# Vorkommen für die nächsten 180 Tage generieren
-php bin/console sulu:event:generate-recurring --lookahead=180
+# Termine der nächsten 180 Tage auf Deutsch erzeugen
+php bin/adminconsole sulu:events:generate-recurring --lookahead=180 --locale=de
 ```
 
-### Zeitplanung
-
-Führe dieses Kommando regelmäßig per Cron aus:
+Regelmäßig per Cron ausführen:
 
 ```bash
-# Täglich um 2:00 Uhr ausführen
-0 2 * * * cd /pfad/zum/projekt && php bin/console sulu:event:generate-recurring
+# täglich um 2:00 Uhr
+0 2 * * * cd /pfad/zum/projekt && php bin/adminconsole sulu:events:generate-recurring --locale=de
 ```
 
 ## Verwendung im Code
 
-### RecurrenceGenerator Service
-
-Der `RecurrenceGenerator`-Service verwaltet die Berechnung von Vorkommen:
+Der Service `RecurrenceGenerator` berechnet die Termine einer Serie in einem Zeitraum:
 
 ```php
+use Manuxi\SuluEventBundle\Entity\Event;
+use Manuxi\SuluEventBundle\Entity\EventDimensionContent;
 use Manuxi\SuluEventBundle\Service\RecurrenceGenerator;
 
 public function __construct(
-    private RecurrenceGenerator $recurrenceGenerator
+    private RecurrenceGenerator $recurrenceGenerator,
 ) {}
 
-public function generateOccurrences(EventRecurrence $recurrence)
+public function nextDates(Event $event, EventDimensionContent $content): array
 {
-    $start = new \DateTimeImmutable();
-    $end = new \DateTimeImmutable('+90 days');
-    
-    $occurrences = $this->recurrenceGenerator->generateOccurrences(
-        $recurrence,
-        $start,
-        $end
+    return $this->recurrenceGenerator->generateOccurrences(
+        $event->getRecurrence(),       // EventRecurrence
+        $content,                      // liefert das Startdatum (getStartDate())
+        new \DateTimeImmutable(),      // Beginn des Zeitraums
+        new \DateTimeImmutable('+90 days'), // Ende des Zeitraums
     );
-    
-    // $occurrences ist ein Array von DateTimeInterface-Objekten
-    foreach ($occurrences as $date) {
-        // Jedes Vorkommen-Datum verarbeiten
-    }
+    // Array von \DateTimeImmutable, höchstens 500 Termine
 }
 ```
 
-### Wiederholung in Templates prüfen
+## Wiederholung im Template
+
+Im Detail-Template ist `event` der Inhalt; die Einstellungen stehen am Event selbst (`event.resource`):
 
 ```twig
-{% if event.recurrence and event.recurrence.isRecurring %}
-    <div class="recurrence-info">
-        <p>Dieses Event wiederholt sich {{ event.recurrence.frequency }}</p>
-        
-        {% if event.recurrence.endType == 'until' %}
-            <p>Bis: {{ event.recurrence.until|date('Y-m-d') }}</p>
-        {% elseif event.recurrence.endType == 'count' %}
-            <p>{{ event.recurrence.count }} Vorkommen</p>
-        {% endif %}
-    </div>
+{% set recurrence = event.resource.recurrence %}
+{% if recurrence and recurrence.isRecurring %}
+    <p>Wiederholung: {{ recurrence.frequency }}, alle {{ recurrence.interval }}</p>
+    {% if recurrence.endType == 'until' %}
+        <p>Bis {{ recurrence.until|date('d.m.Y') }}</p>
+    {% elseif recurrence.endType == 'count' %}
+        <p>{{ recurrence.count }} Termine</p>
+    {% endif %}
 {% endif %}
 ```
 
-## Wiederholungsregeln
+## Wiederholungsregeln im Überblick
 
-### Täglich
-Wiederholt sich alle X Tage.
+| Rhythmus | Beispiel | Werte |
+| --- | --- | --- |
+| Täglich | jeden Tag | `frequency: daily, interval: 1` |
+| Täglich | alle 3 Tage | `frequency: daily, interval: 3` |
+| Wöchentlich | Montag und Mittwoch | `frequency: weekly, interval: 1, byWeekday: [1, 3]` |
+| Wöchentlich | jeden zweiten Freitag | `frequency: weekly, interval: 2, byWeekday: [5]` |
+| Monatlich | jeden Monat am Tag des Starts | `frequency: monthly, interval: 1` |
+| Jährlich | jedes Jahr am Datum des Starts | `frequency: yearly, interval: 1` |
 
-**Beispiel**: Jeden Tag → `frequency: daily, interval: 1`
-
-**Beispiel**: Alle 3 Tage → `frequency: daily, interval: 3`
-
-### Wöchentlich
-Wiederholt sich an bestimmten Wochentagen alle X Wochen.
-
-**Beispiel**: Jeden Montag und Mittwoch → `frequency: weekly, interval: 1, byWeekday: [1, 3]`
-
-**Beispiel**: Jeden zweiten Freitag → `frequency: weekly, interval: 2, byWeekday: [5]`
-
-### Monatlich
-Wiederholt sich am gleichen Tag des Monats alle X Monate.
-
-**Beispiel**: Jeden Monat am 15. → `frequency: monthly, interval: 1`
-
-**Beispiel**: Alle 3 Monate → `frequency: monthly, interval: 3`
-
-### Jährlich
-Wiederholt sich am gleichen Datum alle X Jahre.
-
-**Beispiel**: Jährliches Event → `frequency: yearly, interval: 1`
+Wochentage: 1 = Montag bis 7 = Sonntag.

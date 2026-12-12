@@ -10,6 +10,10 @@
     ],
     "homepage": "https://github.com/manuxi/SuluEventBundle",
     "license": "MIT",
+    "support": {
+        "issues": "https://github.com/manuxi/SuluEventBundle/issues",
+        "source": "https://github.com/manuxi/SuluEventBundle"
+    },
     "authors": [
         {
             "name": "Manuel Bertrams",

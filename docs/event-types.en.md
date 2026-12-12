@@ -14,14 +14,16 @@ The default types are `default`, `conference`, `workshop`, `meeting`, `seminar`,
 sulu_event:
     types:
         default:
-            name: 'sulu_event.type.default'
+            name: 'sulu_event.types.default'
             color: '#0d6efd'
         conference:
-            name: 'sulu_event.type.conference'
+            name: 'sulu_event.types.conference'
             color: '#6610f2'
-        # ... 8 weitere
+        # ... 14 more
     default_type: 'default'
 ```
+
+The names are translation keys of the domain `admin`.
 
 ### 2. Types can be overwritten
 
@@ -36,8 +38,10 @@ sulu_event:
         default:
             name: 'app.event_type.default'
             color: '#0d6efd'
-    default_type: 'default'
+    default_type: 'vip'
 ```
+
+Own types should name a `default_type` from their own list, otherwise the bundle falls back to `default`, which then does not exist.
 
 **IMPORTANT:** Your own types override bundle defaults!
 - **No merging!** (by design)
@@ -78,7 +82,7 @@ Bundle provides translations for default types:
 ```yaml
 # Resources/translations/admin.de.yaml
 sulu_event:
-    type:
+    types:
         default: Default
         conference: Conference
         workshop: Workshop

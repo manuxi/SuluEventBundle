@@ -30,7 +30,7 @@ This bundle has been equipped with more and more features over time: advanced fe
 - **More** - Trash, references, sitemaps, teaser, etc.
 
 ### 🔄 Advanced Features
-- **Recurring Events** - Daily, weekly, monthly, yearly patterns with exceptions
+- **Recurring Events** - Daily, weekly, monthly, yearly patterns
 - **Social Media Integration** - Per-event sharing configuration (Facebook, Twitter, LinkedIn, Instagram, WhatsApp)
 - **Calendar** - FullCalendar.js integration with year/month/week/list view
 - **iCal Export** - Single events or full calendar subscriptions (webcal://), filterable by category and tag, correct times and absolute links
@@ -57,11 +57,12 @@ This bundle has been equipped with more and more features over time: advanced fe
 composer require manuxi/sulu-event-bundle
 ```
 
-If you are *not* using Symfony Flex, add the bundle to `config/bundles.php`:
+If you are *not* using Symfony Flex, add the bundle to `config/bundles.php`. The event form needs the conditional validation of `manuxi/sulu-block-validation-bundle` (installed with the bundle: the location is mandatory unless the participation is "online"), so register it as well:
 
 ```php
 return [
     //...
+    Manuxi\SuluBlockValidationBundle\SuluBlockValidationBundle::class => ['all' => true],
     Manuxi\SuluEventBundle\SuluEventBundle::class => ['all' => true],
 ];
 ```

@@ -6,7 +6,7 @@ There are several options in the list, which can be accessed via Events.
 
 ![img.png](img/list-transformer.de.png)
 
-Configuration here: [List transformer](docs/list-transformer.en.md) - Type transformer for lists
+Configuration here: [List transformer](list-transformer.en.md) - Type transformer for lists
 
 ### 2. Overwriting the values for startDate and endDate
 
@@ -37,8 +37,10 @@ The configuration can be adjusted as follows:
 ```yaml
 # config/packages/sulu_event.yaml
 sulu_event:
-    list_date_format: “time_labels”  # “time_labels”, “clock_format”, “default”
+    list_date_format: 'time_labels'  # 'time_labels', 'clock_format', 'default'
 ```
+
+The default is `time_labels`.
 
 Options for list_date_format:
 
@@ -54,17 +56,18 @@ Options for list_date_format:
 
 ![img.png](img/clock_format.de.png)
 
-Date formatting
+### Date formatting
 
-The format of date information is handled by locale strings.
-Default:
+The format of the dates is no configuration option; it is part of the admin translations of the bundle (domain `admin`), per locale:
 
 ````yaml
+# e.g. translations/admin.en.yaml in the project
 sulu_event:
-    # Formats
     date_format: 'm/d/Y'
     datetime_format: 'm/d/Y h:i A'
 ````
+
+For another format, override these two keys in the translations of the project.
 
 ### Publish state indicator
 
