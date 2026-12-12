@@ -49,6 +49,14 @@ The urls (`og:url`, the url inside the share links) are absolute: domain of the 
 
 ### Display Share Buttons
 
+The event page of the bundle (`@SuluEvent/event.html.twig`) shows the share links and the profile links through `@SuluEvent/partials/social_share.html.twig` as soon as sharing is switched on in the "Social Media" tab. An own template can include this partial:
+
+```twig
+{% include '@SuluEvent/partials/social_share.html.twig' with { 'event': event } only %}
+```
+
+Or it builds the links itself:
+
 ```twig
 {% set settings = event.resource.socialSettings %}
 {% if settings and settings.enableSharing %}

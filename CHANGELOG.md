@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.6.4 (2026-12-12)
+
+### Fixed
+
+- The share block of the event page never appeared: `event.html.twig` asked the content of the event for `socialSettings`, which only the event itself (`event.resource`) has. The block is now `partials/social_share.html.twig`; it lists the links of the enabled platforms and the profile links, with texts in the website translations (`sulu_event.share_event`, `sulu_event.follow_us`, `sulu_event.share.*`).
+- The link dialog of the text editor showed published events as unpublished: Sulu 3 leaves the workflow place of the live content empty, so the link provider counts a live row as published now.
+
+### Removed
+
+- The debug command `sulu:debug:teaser` and its service file `services-debug.yaml`, which was never loaded.
+
+### Documentation
+
+- Social media: the share block of the event page and how to include it in an own template.
+
 ## 3.6.3 (2026-12-12)
 
 ### Fixed

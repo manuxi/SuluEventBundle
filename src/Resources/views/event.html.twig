@@ -128,50 +128,7 @@
                     </div>
                 {% endif %}
 
-                {% if event.socialSettings.enableSocialShare|default %}
-                    <div class="footer-container">
-                        <div class="card mb-3">
-                            <div class="row g-0">
-                                <div class="col-12">
-                                    <div class="card-body">
-                                        <div class="social-share">
-                                            <h3>{{ 'sulu_event.feed.share_event'|trans }}</h3>
-
-                                            {% set shareLinks = event_social_shares(event, app.request.locale) %}
-
-                                            <div class="share-buttons">
-                                                {% if 'facebook' in event.socialSettings.socialPlatforms %}
-                                                    <a href="{{ shareLinks.facebook }}" target="_blank" class="btn btn-facebook">
-                                                        <i class="fab fa-facebook"></i> Share
-                                                    </a>
-                                                {% endif %}
-
-                                                {% if 'twitter' in event.socialSettings.socialPlatforms %}
-                                                    <a href="{{ shareLinks.twitter }}" target="_blank" class="btn btn-twitter">
-                                                        <i class="fab fa-twitter"></i> Tweet
-                                                    </a>
-                                                {% endif %}
-
-                                                {# ... other platforms #}
-                                            </div>
-                                        </div>
-
-                                        {# Social Media Profile Links (Follow us) #}
-                                        <div class="social-profiles">
-                                            <h4>{{ 'Follow us'|trans }}</h4>
-                                            {% if event.socialSettings.facebookUrl %}
-                                                <a href="{{ event.socialSettings.facebookUrl }}" target="_blank">
-                                                    <i class="fab fa-facebook"></i>
-                                                </a>
-                                            {% endif %}
-                                            {# ... other profiles #}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                {% endif %}
+                {% include '@SuluEvent/partials/social_share.html.twig' with { 'event': event } only %}
 
                 {% if event.footer|default %}
                     <div class="footer-container">

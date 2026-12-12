@@ -49,6 +49,14 @@ Die URLs (`og:url`, die Adresse in den Teilen-Links) sind absolut: Domain des We
 
 ### Share-Buttons anzeigen
 
+Die Event-Seite des Bundles (`@SuluEvent/event.html.twig`) zeigt die Teilen-Links und die Profil-Links über `@SuluEvent/partials/social_share.html.twig`, sobald im Reiter „Social Media“ das Teilen eingeschaltet ist. Ein eigenes Template kann dieses Partial einbinden:
+
+```twig
+{% include '@SuluEvent/partials/social_share.html.twig' with { 'event': event } only %}
+```
+
+Oder es baut die Links selbst:
+
 ```twig
 {% set settings = event.resource.socialSettings %}
 {% if settings and settings.enableSharing %}
