@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluEventBundle\Tests\Unit\DependencyInjection;
 
+use Manuxi\SuluDashboardBundle\Widget\OpenItemsProviderInterface;
 use Manuxi\SuluEventBundle\Controller\Website\FeedController;
+use Manuxi\SuluEventBundle\Dashboard\OpenEventsProvider;
 use Manuxi\SuluEventBundle\DependencyInjection\SuluEventExtension;
 use Manuxi\SuluEventBundle\Repository\EventDimensionContentRepository;
 use Manuxi\SuluEventBundle\Repository\EventRepository;
@@ -50,6 +52,20 @@ class SuluEventExtensionTest extends TestCase
         $setters = array_column($container->getDefinition(FeedController::class)->getMethodCalls(), 0);
 
         self::assertContains('setContainer', $setters, 'A second definition without setContainer breaks the RSS/Atom feed ("has no container set").');
+    }
+
+    public function testTheOpenDraftsProviderIsLoadedWithADashboardThatHasTheExtensionPoint(): void
+    {
+        if (!interface_exists(OpenItemsProviderInterface::class)) {
+            self::markTestSkipped('The installed dashboard bundle has no OpenItemsProviderInterface.');
+        }
+
+        $container = new ContainerBuilder();
+
+        (new SuluEventExtension())->load([], $container);
+
+        self::assertTrue($container->hasDefinition(OpenEventsProvider::class));
+        self::assertTrue($container->getDefinition(OpenEventsProvider::class)->isAutoconfigured(), 'autoconfiguration tags it for the tile');
     }
 
     public function testTimezoneDefaultsToNullSoThePhpDefaultApplies(): void

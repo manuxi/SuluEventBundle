@@ -22,6 +22,13 @@ Lists the locations that have no coordinates or an incomplete address (street, p
 
 The coordinates are the ones from the map field of the location. A map position of 0/0 counts as missing.
 
+## Open drafts
+
+With dashboard bundle 1.8 or later the events that are not live as edited (never published, unpublished changes, in review) also appear in the tile "Open drafts", next to pages and articles. The tile has a new entry "Events" in its type filter, and the pen button opens the event form in the language selected in the toolbar. The tile is on the main part of the dashboard, so it needs no extra setup. The permission is "View" for events (`sulu.events.events`): without it the events are neither listed nor offered in the filter.
+
+- Only the draft in the selected language is considered. An event that is live and has no changes does not appear.
+- Fifty entries at most, newest change first. The editor is shown in the tooltip of the date; "Only mine" uses it.
+
 ## Screenshots needed
 
 - Both tiles on the dashboard, with and without findings (`docs/img/dashboard.en.png`, `docs/img/dashboard.de.png`)

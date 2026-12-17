@@ -1,0 +1,8 @@
+# Events in the tile "Open drafts" of manuxi/sulu-dashboard-bundle. Only loaded when that bundle is installed in a version
+# with OpenItemsProviderInterface (see SuluEventExtension).
+services:
+    Manuxi\SuluEventBundle\Dashboard\OpenEventsProvider:
+        autoconfigure: true
+        arguments:
+            - '@Manuxi\SuluEventBundle\Dashboard\EventDashboardReader'
+            - '@sulu.repository.user'

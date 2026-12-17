@@ -78,6 +78,11 @@ class SuluEventExtension extends Extension implements PrependExtensionInterface
             $loader->load('services-dashboard.yaml');
         }
 
+        // events in the tile "Open drafts", only with a dashboard bundle that has the extension point (1.8 and later)
+        if (ContainerBuilder::willBeAvailable('manuxi/sulu-dashboard-bundle', 'Manuxi\SuluDashboardBundle\Widget\OpenItemsProviderInterface', ['manuxi/sulu-event-bundle'])) {
+            $loader->load('services-dashboard-open-items.yaml');
+        }
+
         $this->configurePersistence($config['objects'], $container);
 
         // PersistenceExtensionTrait::configurePersistence() unconditionally generates

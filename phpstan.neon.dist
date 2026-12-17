@@ -3,4 +3,5 @@ parameters:
     paths:
         - src/Dashboard
         - tests/Unit/Dashboard
+        - tests/Integration/Dashboard
     tmpDir: var/cache/phpstan
