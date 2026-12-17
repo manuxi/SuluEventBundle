@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.8.0 (2026-12-17)
+
+### Added
+
+- Events in the tile "Open drafts" of [manuxi/sulu-dashboard-bundle](https://github.com/manuxi/SuluDashboardBundle) (1.8 and later): events that were never published, have unpublished changes or are in review appear in the table, "Events" is a new entry of the type filter, and the pen button opens the event form. The new `OpenEventsProvider` implements the extension point `OpenItemsProviderInterface`, the query is `EventDashboardReader::openItems()`. Rights as in the event admin (`sulu.events.events`, view). The dashboard stays optional: the service is only loaded when its interface is available (`services-dashboard-open-items.yaml`). `manuxi/sulu-dashboard-bundle` is `^1.8` in `require-dev`. See `docs/dashboard.en.md`.
+
 ## 3.7.0 (2026-12-17)
 
 ### Changed

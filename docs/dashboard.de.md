@@ -22,6 +22,13 @@ Zeigt die Orte ohne Koordinaten oder mit unvollständiger Adresse (Straße, PLZ 
 
 Die Koordinaten stammen aus dem Kartenfeld des Ortes. Eine Kartenposition 0/0 gilt als fehlend.
 
+## Offene Entwürfe
+
+Ab Dashboard-Bundle 1.8 erscheinen auch die Events, die nicht so live sind, wie sie bearbeitet wurden (nie veröffentlicht, unveröffentlichte Änderungen, zur Abnahme), in der Kachel „Offene Entwürfe“, neben Seiten und Artikeln. Der Typ-Filter der Kachel hat einen neuen Eintrag „Veranstaltungen“, der Stift-Button öffnet das Event-Formular in der Sprache aus der Werkzeugleiste. Die Kachel steht im Hauptteil des Dashboards, es ist nichts einzurichten. Das Recht ist „Ansehen“ für Events (`sulu.events.events`): Ohne es werden die Events weder gelistet noch im Filter angeboten.
+
+- Berücksichtigt wird nur der Entwurf in der gewählten Sprache. Ein Event, das live ist und keine Änderungen hat, erscheint nicht.
+- Höchstens fünfzig Einträge, jüngste Änderung zuerst. Der Bearbeiter steht im Tooltip des Datums, „Nur meine“ nutzt ihn.
+
 ## Screenshot-Bedarf
 
 - Beide Kacheln auf dem Dashboard, mit und ohne Treffer (`docs/img/dashboard.de.png`, `docs/img/dashboard.en.png`)

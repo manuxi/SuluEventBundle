@@ -69,6 +69,23 @@ class EventDashboardReaderTest extends TestCase
         $this->assertSame('a', $rows[0]['id']);
     }
 
+    public function testOpenItemsReadTheDraftsThatAreNotLiveNewestFirst(): void
+    {
+        $changed = new \DateTimeImmutable('2026-12-01 10:30:00');
+        $reader = $this->reader();
+        $this->query->method('getArrayResult')->willReturn([
+            ['id' => 'a', 'title' => 'One', 'workflowPlace' => 'draft', 'changed' => $changed, 'changerId' => '4'],
+            ['id' => 'b', 'title' => null, 'workflowPlace' => 'unpublished', 'changed' => $changed, 'changerId' => null],
+        ]);
+
+        $rows = $reader->openItems('de', 20);
+
+        $this->assertStringContainsString('dc.locale = :locale AND dc.stage = :stage AND dc.version = :version', (string) $this->dql);
+        $this->assertStringContainsString('dc.workflowPlace IN (:places)', (string) $this->dql);
+        $this->assertStringContainsString('ORDER BY dc.changed DESC', (string) $this->dql);
+        $this->assertSame([['id' => 'a', 'title' => 'One', 'workflowPlace' => 'draft', 'changed' => $changed, 'changerId' => 4], ['id' => 'b', 'title' => null, 'workflowPlace' => 'unpublished', 'changed' => $changed, 'changerId' => null]], $rows);
+    }
+
     public function testCountUnpublishedLooksForDraftsWithoutLiveVersion(): void
     {
         $reader = $this->reader();

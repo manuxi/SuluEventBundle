@@ -19,6 +19,9 @@ use Sulu\Content\Domain\Model\DimensionContentInterface;
  */
 class EventDashboardReader
 {
+    /** workflow places that count as "not yet live as edited", the same as in the dashboard bundle */
+    private const OPEN_PLACES = ['unpublished', 'draft', 'review', 'review_draft'];
+
     public function __construct(
         private readonly EventRepository $events,
         private readonly LocationRepository $locations,
@@ -97,6 +100,47 @@ class EventDashboardReader
             ->setParameter('version', DimensionContentInterface::CURRENT_VERSION);
 
         return (int) $queryBuilder->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * Events whose current state in the locale is not live as edited: never published, unpublished changes or in review.
+     * Newest change first.
+     *
+     * @return list<array{id: string, title: ?string, workflowPlace: string, changed: \DateTimeInterface, changerId: ?int}>
+     */
+    public function openItems(string $locale, int $limit): array
+    {
+        $rows = $this->events->createQueryBuilder('event')
+            ->select('event.uuid AS id', 'dc.title AS title', 'dc.workflowPlace AS workflowPlace', 'dc.changed AS changed', 'IDENTITY(dc.changer) AS changerId')
+            ->innerJoin(
+                'event.dimensionContents',
+                'dc',
+                'WITH',
+                'dc.locale = :locale AND dc.stage = :stage AND dc.version = :version'
+            )
+            ->where('dc.workflowPlace IN (:places)')
+            ->orderBy('dc.changed', 'DESC')
+            ->addOrderBy('event.uuid', 'ASC')
+            ->setMaxResults(max(1, $limit))
+            ->setParameter('locale', $locale)
+            ->setParameter('stage', DimensionContentInterface::STAGE_DRAFT)
+            ->setParameter('version', DimensionContentInterface::CURRENT_VERSION)
+            ->setParameter('places', self::OPEN_PLACES)
+            ->getQuery()
+            ->getArrayResult();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = [
+                'id' => (string) $row['id'],
+                'title' => $row['title'] ?? null,
+                'workflowPlace' => (string) $row['workflowPlace'],
+                'changed' => $row['changed'],
+                'changerId' => null !== ($row['changerId'] ?? null) ? (int) $row['changerId'] : null,
+            ];
+        }
+
+        return $result;
     }
 
     /**
