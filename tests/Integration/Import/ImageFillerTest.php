@@ -210,7 +210,7 @@ class ImageFillerTest extends AbstractEventDatabaseTestCase
         $settings = new ImportSettings(true, 'import', false, '/events', null, 'default', 'event', $images, [], null, $series, [], $cards);
 
         $media = $this->createStub(MediaResolver::class);
-        $media->method('isInSystemCollections')->willReturnCallback(static fn (int $id, array $keys): bool => 777 === $id && \in_array('events.cards', $keys, true));
+        $media->method('isInFolders')->willReturnCallback(static fn (int $id, array $keys): bool => 777 === $id && \in_array('events.cards', $keys, true));
         $media->method('resolve')->willReturnCallback(static fn (int|string $reference): ?int => match ($reference) {
             'event-topic-web-php.jpg' => 423,
             'event-topic-ai.jpg'      => 412,

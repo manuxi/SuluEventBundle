@@ -6,40 +6,45 @@ namespace Manuxi\SuluEventBundle\Tests\Unit\Import\Resolver;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Manuxi\SuluEventBundle\Import\Resolver\MediaResolver;
+use Manuxi\SuluEventBundle\Media\MediaFolderResolver;
 use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\MediaBundle\Entity\Collection;
 use Sulu\Bundle\MediaBundle\Entity\Media;
-use Sulu\Component\Media\SystemCollections\SystemCollectionManagerInterface;
 
 /**
- * Placeholder folders: a media is a placeholder if it lies in a system collection of the list or below one.
+ * Placeholder folders: a media is a placeholder if it lies in a media folder of the list or below one.
  */
-class MediaResolverCollectionTest extends TestCase
+class MediaResolverFoldersTest extends TestCase
 {
     public function testMediaInTheFolderOrBelowIt(): void
     {
         $resolver = $this->resolver(['events.cards' => 10, 'events.other' => 11]);
 
-        $this->assertTrue($resolver->isInSystemCollections(1, ['events.cards']), 'directly in the folder');
-        $this->assertTrue($resolver->isInSystemCollections(2, ['events.cards']), 'in a folder below it');
-        $this->assertFalse($resolver->isInSystemCollections(3, ['events.cards']), 'in another folder');
-        $this->assertTrue($resolver->isInSystemCollections(3, ['events.cards', 'events.other']));
-        $this->assertFalse($resolver->isInSystemCollections(4, ['events.cards']), 'no such media');
+        $this->assertTrue($resolver->isInFolders(1, ['events.cards']), 'directly in the folder');
+        $this->assertTrue($resolver->isInFolders(2, ['events.cards']), 'in a folder below it');
+        $this->assertFalse($resolver->isInFolders(3, ['events.cards']), 'in another folder');
+        $this->assertTrue($resolver->isInFolders(3, ['events.cards', 'events.other']));
+        $this->assertFalse($resolver->isInFolders(4, ['events.cards']), 'no such media');
     }
 
     public function testUnknownKeyOrNothingConfiguredIsNoPlaceholder(): void
     {
         $resolver = $this->resolver(['events.cards' => 10]);
 
-        $this->assertFalse($resolver->isInSystemCollections(1, ['does.not.exist']));
-        $this->assertFalse($resolver->isInSystemCollections(1, []));
-        $this->assertFalse((new MediaResolver($this->createStub(EntityManagerInterface::class)))->isInSystemCollections(1, ['events.cards']), 'without the manager of Sulu');
+        $this->assertFalse($resolver->isInFolders(1, ['does.not.exist']));
+        $this->assertFalse($resolver->isInFolders(1, []));
+        $this->assertFalse((new MediaResolver($this->createStub(EntityManagerInterface::class)))->isInFolders(1, ['events.cards']), 'without the folder service');
+    }
+
+    public function testTheOldNameStillWorks(): void
+    {
+        $this->assertTrue($this->resolver(['events.cards' => 10])->isInSystemCollections(1, ['events.cards']));
     }
 
     /**
-     * @param array<string, int> $systemCollections key => id
+     * @param array<string, int> $folders key => id
      */
-    private function resolver(array $systemCollections): MediaResolver
+    private function resolver(array $folders): MediaResolver
     {
         // media 1 in folder 10, media 2 in folder 20 below 10, media 3 in folder 11
         $top   = $this->collection(10, null);
@@ -51,10 +56,10 @@ class MediaResolverCollectionTest extends TestCase
         $entityManager = $this->createStub(EntityManagerInterface::class);
         $entityManager->method('find')->willReturnCallback(static fn (string $class, int $id): ?Media => $media[$id] ?? null);
 
-        $manager = $this->createStub(SystemCollectionManagerInterface::class);
-        $manager->method('getSystemCollection')->willReturnCallback(static fn (string $key): int => $systemCollections[$key] ?? throw new \RuntimeException('unknown'));
+        $mediaFolders = $this->createStub(MediaFolderResolver::class);
+        $mediaFolders->method('find')->willReturnCallback(static fn (string $key): ?int => $folders[$key] ?? null);
 
-        return new MediaResolver($entityManager, $manager);
+        return new MediaResolver($entityManager, $mediaFolders);
     }
 
     private function collection(int $id, ?Collection $parent): Collection

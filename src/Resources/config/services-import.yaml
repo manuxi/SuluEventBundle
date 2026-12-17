@@ -65,7 +65,7 @@ services:
         class: Manuxi\SuluEventBundle\Import\Resolver\MediaResolver
         arguments:
             - '@doctrine.orm.entity_manager'
-            - '@sulu_media.system_collections.manager'
+            - '@sulu_event.media_folders'
 
     Manuxi\SuluEventBundle\Import\Http\ImportHttpClient:
         alias: sulu_event.import.http_client

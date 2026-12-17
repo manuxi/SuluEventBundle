@@ -210,11 +210,9 @@ class EventUnlocalizedDataMapper implements DataMapperInterface
         $imageId = $data['image'];
 
         if (\is_array($imageId)) {
-            if (isset($imageId['id'])) {
-                $imageId = $imageId['id'];
-            } elseif (isset($imageId['ids'][0])) {
-                $imageId = $imageId['ids'][0];
-            }
+            // An array without an id means "no image": the media picker sends the old media object without its id when the
+            // selection is removed. An array must never reach getReference().
+            $imageId = $imageId['id'] ?? $imageId['ids'][0] ?? null;
         }
 
         $image = null;

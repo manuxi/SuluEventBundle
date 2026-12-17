@@ -9,6 +9,7 @@ use Manuxi\SuluEventBundle\Content\DataMapper\EventUnlocalizedDataMapper;
 use Manuxi\SuluEventBundle\Entity\Event;
 use Manuxi\SuluEventBundle\Entity\EventDimensionContent;
 use Manuxi\SuluEventBundle\Entity\Location;
+use Sulu\Bundle\MediaBundle\Entity\Media;
 use PHPUnit\Framework\TestCase;
 
 class EventUnlocalizedDataMapperTest extends TestCase
@@ -144,5 +145,71 @@ class EventUnlocalizedDataMapperTest extends TestCase
         $localized->expects($this->once())->method('setLocation')->with($location);
 
         $this->mapper->map($unlocalized, $localized, ['locationId' => 1]);
+    }
+
+    public function testMapImageTakesTheIdOfTheMedia(): void
+    {
+        $media = new Media();
+        $this->entityManager->expects($this->exactly(3))->method('getReference')->with(Media::class, 423)->willReturn($media);
+
+        foreach ([423, ['id' => 423, 'url' => '/media/423/download/a.png'], ['ids' => [423]]] as $image) {
+            $unlocalized = new EventDimensionContent(new Event());
+            $localized = new EventDimensionContent(new Event());
+
+            $this->mapper->map($unlocalized, $localized, ['image' => $image]);
+
+            $this->assertSame($media, $unlocalized->getImage());
+            $this->assertSame($media, $localized->getImage());
+        }
+    }
+
+    /**
+     * Removing the selection in the media picker sends the old media object without its id: that is "no image", not
+     * an array for getReference() (it failed with MissingIdentifierField, a 500 on saving).
+     *
+     * @dataProvider noImageProvider
+     */
+    public function testMapImageWithoutAnIdRemovesTheImage(mixed $image): void
+    {
+        $this->entityManager->expects($this->never())->method('getReference');
+
+        $unlocalized = new EventDimensionContent(new Event());
+        $localized = new EventDimensionContent(new Event());
+        $unlocalized->setImage(new Media());
+        $localized->setImage(new Media());
+
+        $this->mapper->map($unlocalized, $localized, ['image' => $image]);
+
+        $this->assertNull($unlocalized->getImage());
+        $this->assertNull($localized->getImage());
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function noImageProvider(): array
+    {
+        return [
+            'the media object without its id' => [['url' => '/media/1276/download/b1-test-B.png?v=1', 'thumbnails' => ['sulu-400x400' => '/uploads/media/sulu-400x400/01/1276-b1-test-B.png'], 'mimeType' => 'image/png']],
+            'an empty object'                 => [[]],
+            'an empty list of ids'            => [['ids' => []]],
+            'null'                            => [null],
+        ];
+    }
+
+    public function testMapImageLeavesTheImageAloneWithoutTheKey(): void
+    {
+        $this->entityManager->expects($this->never())->method('getReference');
+
+        $media = new Media();
+        $unlocalized = new EventDimensionContent(new Event());
+        $localized = new EventDimensionContent(new Event());
+        $unlocalized->setImage($media);
+        $localized->setImage($media);
+
+        $this->mapper->map($unlocalized, $localized, ['title' => 'Only the title']);
+
+        $this->assertSame($media, $unlocalized->getImage());
+        $this->assertSame($media, $localized->getImage());
     }
 }

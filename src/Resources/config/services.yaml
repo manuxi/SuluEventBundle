@@ -327,6 +327,40 @@ services:
         tags:
             - { name: console.command }
 
+    # Folders of the media library (Media > Bundles > Events ...): normal folders, found by their key
+    sulu_event.media_folders:
+        class: Manuxi\SuluEventBundle\Media\MediaFolderResolver
+        arguments:
+            - '@sulu_media.collection_manager'
+            - '@sulu_media.collection_repository'
+            - '%sulu_event.media_folders%'
+            - '%sulu_media.collection.type.default%'
+        public: true # the templates ask for it in an expression: service('sulu_event.media_folders').id('sulu_event.events')
+        tags:
+            - { name: kernel.reset, method: reset }
+
+    Manuxi\SuluEventBundle\Media\MediaFolderResolver:
+        alias: sulu_event.media_folders
+        public: true
+
+    sulu_event.media_folders_migrator:
+        class: Manuxi\SuluEventBundle\Media\MediaFolderMigrator
+        arguments:
+            - '@sulu_event.media_folders'
+            - '@sulu_media.collection_repository'
+            - '@sulu_media.collection_manager'
+            - '@doctrine.orm.entity_manager'
+            - '@sulu_media.system_collections.manager'
+            - '%sulu_media.system_collections%'
+            - '%sulu_media.collection.type.default%'
+
+    sulu_event.command.migrate_media_folders:
+        class: Manuxi\SuluEventBundle\Command\MigrateMediaFoldersCommand
+        arguments:
+            - '@sulu_event.media_folders_migrator'
+        tags:
+            - { name: console.command }
+
     sulu_event.social_share_generator:
         class: Manuxi\SuluEventBundle\Service\SocialShareGenerator
         arguments:

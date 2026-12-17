@@ -97,7 +97,7 @@ class EventImageChooser
             return false;
         }
 
-        return $this->cards[$mediaId] ??= $this->mediaResolver->isInSystemCollections($mediaId, $this->settings->placeholderCollections);
+        return $this->cards[$mediaId] ??= $this->mediaResolver->isInFolders($mediaId, $this->settings->placeholderCollections);
     }
 
     /**

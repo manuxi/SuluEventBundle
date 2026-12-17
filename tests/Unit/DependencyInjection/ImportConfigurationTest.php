@@ -25,7 +25,7 @@ class ImportConfigurationTest extends TestCase
         $this->load(['import' => ['location_image' => ' ']]);
     }
 
-    public function testPlaceholderCollectionsAreSystemCollectionKeys(): void
+    public function testPlaceholderCollectionsAreMediaFolderKeys(): void
     {
         $this->assertSame([], $this->load([])->getParameter('sulu_event.import.placeholder_collections'));
         $this->assertSame(['events.cards'], $this->load(['import' => ['placeholder_collections' => ['events.cards']]])->getParameter('sulu_event.import.placeholder_collections'));
