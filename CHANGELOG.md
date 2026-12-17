@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.7.0 (2026-12-17)
+
+### Changed
+
+- The media folders of the bundle are normal folders now, not system folders: Media > Bundles > Events (`sulu_event`) with `sulu_event.events` (uploads from the event form) and `sulu_event.locations` (uploads from the location form). An editor can upload, replace, move, rename and delete in them; Sulu put a system folder back into its place every time the cache was rebuilt. The bundle no longer registers `sulu_media.system_collections`. **Upgrade:** after updating clear the cache and run `sulu:event:media-folders:migrate` (see UPGRADE.md and `docs/media-folders.en.md`); until then the old folders keep working.
+- The start folder of the image field (`collection_id` in `event.xml`, `event_basic.xml`, `event_detailed.xml`, `forms/location_details.xml`) comes from the new service `sulu_event.media_folders`. Own copies of these templates that still call `service('sulu_media.system_collections.manager').getSystemCollection('sulu_event.events')` work as long as the system folder exists, but should be changed.
+- `MediaResolver::isInFolders()` replaces `isInSystemCollections()` (kept, deprecated). The constructor takes the `MediaFolderResolver` instead of the `SystemCollectionManagerInterface`.
+
+### Added
+
+- `sulu_event.media_folders`: folders of the media library by key (root folder, parent, titles per locale); the bundle brings `sulu_event`, `sulu_event.events` and `sulu_event.locations`, a project adds its own (any key, for example `events.cards`).
+- `MediaFolderResolver` (service `sulu_event.media_folders`): `id($key)` finds a folder by its key and creates a missing one as a normal folder, `find($key)` creates nothing.
+- Command `sulu:event:media-folders:migrate [--dry-run]`: turns the system folders into normal folders below Media > Bundles (media and ids stay); running it again changes nothing; it refuses keys that `sulu_media.system_collections` still lists.
+
+### Fixed
+
+- Saving an event returned a 500 error (`MissingIdentifierField`) after the selection of the image had been removed in the media picker: the field then sends the old media object without its id. An image without an id means "no image" now.
+
+### Documentation
+
+- New: `docs/media-folders.en.md` / `docs/media-folders.de.md` (folders, configuration, upgrade order).
+
 ## 3.6.4 (2026-12-12)
 
 ### Fixed

@@ -7,6 +7,7 @@ namespace Manuxi\SuluEventBundle\DependencyInjection;
 use Manuxi\SuluEventBundle\Entity\Event;
 use Manuxi\SuluEventBundle\Entity\EventDimensionContent;
 use Manuxi\SuluEventBundle\Entity\Location;
+use Manuxi\SuluEventBundle\Media\MediaFolderConfig;
 use Manuxi\SuluEventBundle\Repository\EventDimensionContentRepository;
 use Manuxi\SuluEventBundle\Repository\EventRepository;
 use Manuxi\SuluEventBundle\Repository\LocationRepository;
@@ -91,6 +92,8 @@ class Configuration implements ConfigurationInterface
                     ->thenInvalid('"%s" is not a valid IANA timezone.')
                 ->end()
             ->end()
+
+            ->append($this->createMediaFoldersNode())
 
             ->append($this->createImportNode())
 
@@ -197,10 +200,10 @@ class Configuration implements ConfigurationInterface
                     ->scalarPrototype()
                         ->validate()
                             ->ifTrue(static fn ($value): bool => !\is_string($value) || '' === trim($value))
-                            ->thenInvalid('A placeholder folder is the key of a system collection of Sulu (for example "events.cards").')
+                            ->thenInvalid('A placeholder folder is the key of a media folder (for example "events.cards").')
                         ->end()
                     ->end()
-                    ->info('Keys of system collections (folders of the media library) whose images are placeholders, for example "events.cards" for generated cards: an event with such an image gets a better one (a photo of its series or place) and keeps it otherwise. Default: none.')
+                    ->info('Keys of media folders (see media_folders; any folder with this key) whose images are placeholders, for example "events.cards" for generated cards: an event with such an image gets a better one (a photo of its series or place) and keeps it otherwise. Default: none.')
                 ->end()
                 ->scalarNode('location_image')
                     ->defaultNull()
@@ -244,6 +247,52 @@ class Configuration implements ConfigurationInterface
                         ->append($this->createSourcesNode('ical', 'iCalendar feeds (.ics): Meetup groups, Luma calendars, conference calendars'))
                         ->append($this->createSourcesNode('jsonld', 'Web pages with schema.org events (JSON-LD)'))
                     ->end()
+                ->end()
+            ->end();
+
+        return $node;
+    }
+
+    /**
+     * The folders of the media library (Media > Bundles > Events ...). The bundle brings its own folders; what is set
+     * here is merged into them (MediaFolderConfig), so a project can rename a title, move a folder or add folders.
+     */
+    private function createMediaFoldersNode(): ArrayNodeDefinition
+    {
+        $node = (new TreeBuilder('media_folders'))->getRootNode();
+        $node
+            ->addDefaultsIfNotSet()
+            ->info('Folders of the media library for the images of the bundle: normal folders that can be changed in the admin (not system folders). The code finds them by their key and creates a missing one. See docs/media-folders.en.md.')
+            ->children()
+                ->arrayNode('root')
+                    ->addDefaultsIfNotSet()
+                    ->info('The folder at the top that holds the folders of the bundles. Other bundles of the same author use the same key, so they share it.')
+                    ->children()
+                        ->scalarNode('key')->defaultValue(MediaFolderConfig::ROOT_KEY)->cannotBeEmpty()->end()
+                        ->arrayNode('title')
+                            ->useAttributeAsKey('locale')
+                            ->scalarPrototype()->end()
+                            ->info('Title per locale, for example {en: Bundles, de: Bundles}. Used only when the folder is created.')
+                        ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('folders')
+                    // keys are collection keys such as "events.cards" or "my-folder": no key normalization
+                    ->normalizeKeys(false)
+                    ->useAttributeAsKey('key')
+                    ->arrayPrototype()
+                        ->children()
+                            ->scalarNode('parent')
+                                ->info('Key of the folder this one lies in (a folder of this list or the root). Default: the root folder.')
+                            ->end()
+                            ->arrayNode('title')
+                                ->useAttributeAsKey('locale')
+                                ->scalarPrototype()->end()
+                                ->info('Title per locale, for example {en: Topics, de: Themen}. Used only when the folder is created.')
+                            ->end()
+                        ->end()
+                    ->end()
+                    ->info('Folders by key (any key, for example "events.cards"): parent and titles. The keys sulu_event, sulu_event.events and sulu_event.locations belong to the bundle; set a key again to change its title or parent.')
                 ->end()
             ->end();
 

@@ -13,6 +13,7 @@ use Manuxi\SuluEventBundle\Import\Filter\FilterRules;
 use Manuxi\SuluEventBundle\Import\Source\ICalSource;
 use Manuxi\SuluEventBundle\Import\Source\JsonLdSource;
 use Manuxi\SuluEventBundle\Import\SourceConfig;
+use Manuxi\SuluEventBundle\Media\MediaFolderConfig;
 use Manuxi\SuluEventBundle\Repository\EventDimensionContentRepository;
 use Manuxi\SuluEventBundle\Repository\EventRepository;
 use Manuxi\SuluEventBundle\Repository\LocationRepository;
@@ -47,6 +48,7 @@ class SuluEventExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('sulu_event.category_root', $config['category_root']);
         $container->setParameter('sulu_event.featured_tag', $config['featured_tag']);
         $container->setParameter('sulu_event.sitemap.hide_past_after_days', $config['sitemap']['hide_past_after_days']);
+        $container->setParameter('sulu_event.media_folders', MediaFolderConfig::normalize($config['media_folders']));
 
         $container->setParameter(
             'sulu_event.routing.route_schema',
@@ -277,27 +279,6 @@ class SuluEventExtension extends Extension implements PrependExtensionInterface
                         'types' => [
                             Event::TEMPLATE_TYPE => [
                                 'template_driver' => true,
-                            ],
-                        ],
-                    ],
-                ]
-            );
-        }
-
-        if ($container->hasExtension('sulu_media')) {
-            $container->prependExtensionConfig(
-                'sulu_media',
-                [
-                    'system_collections' => [
-                        'sulu_event' => [
-                            'meta_title' => ['en' => 'Events', 'de' => 'Veranstaltungen'],
-                            'collections' => [
-                                'events' => [
-                                    'meta_title' => ['en' => 'Events', 'de' => 'Veranstaltungen'],
-                                ],
-                                'locations' => [
-                                    'meta_title' => ['en' => 'Locations', 'de' => 'Veranstaltungsorte'],
-                                ],
                             ],
                         ],
                     ],

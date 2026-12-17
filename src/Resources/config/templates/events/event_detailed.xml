@@ -29,7 +29,7 @@
                                 <param
                                         name="collection_id"
                                         type="expression"
-                                        value="service('sulu_media.system_collections.manager').getSystemCollection('sulu_event.events')"
+                                        value="service('sulu_event.media_folders').id('sulu_event.events')"
                                 />
                             </params>
                             <tag name="sulu_content.skip_template_data_mapper"/>

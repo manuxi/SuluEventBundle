@@ -20,7 +20,7 @@
                                 <param
                                         name="collection_id"
                                         type="expression"
-                                        value="service('sulu_media.system_collections.manager').getSystemCollection('sulu_event.locations')"
+                                        value="service('sulu_event.media_folders').id('sulu_event.locations')"
                                 />
                             </params>
                         </property>

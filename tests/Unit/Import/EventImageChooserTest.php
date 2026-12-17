@@ -74,7 +74,7 @@ class EventImageChooserTest extends TestCase
         $settings = new ImportSettings(true, 'import', false, '/events', null, 'default', 'event', ['ai' => 'topic-ai.jpg'], [], 'place.jpg', ['ifa' => 'ifa.jpg'], [], $cards);
 
         $media = $this->createStub(MediaResolver::class);
-        $media->method('isInSystemCollections')->willReturnCallback(static fn (int $id, array $keys): bool => 777 === $id && \in_array('events.cards', $keys, true));
+        $media->method('isInFolders')->willReturnCallback(static fn (int $id, array $keys): bool => 777 === $id && \in_array('events.cards', $keys, true));
         $media->method('resolve')->willReturnCallback(static fn (int|string $reference): ?int => match ($reference) {
             'topic-ai.jpg' => 901,
             'place.jpg'    => 900,

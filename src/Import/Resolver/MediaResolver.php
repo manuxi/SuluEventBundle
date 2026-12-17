@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Manuxi\SuluEventBundle\Import\Resolver;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Manuxi\SuluEventBundle\Media\MediaFolderResolver;
 use Sulu\Bundle\MediaBundle\Entity\Media;
-use Sulu\Component\Media\SystemCollections\SystemCollectionManagerInterface;
 
 /**
  * Finds the media (an image of our own) for an id or a file name and checks that it exists before an event is linked
@@ -19,11 +19,11 @@ class MediaResolver
     private array $resolved = [];
 
     /** @var array<string, int|null> */
-    private array $collections = [];
+    private array $folders = [];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly ?SystemCollectionManagerInterface $systemCollectionManager = null,
+        private readonly ?MediaFolderResolver $mediaFolders = null,
     ) {
     }
 
@@ -56,16 +56,16 @@ class MediaResolver
     }
 
     /**
-     * Whether a media lies in one of the system collections (or in a folder below one), for example the folder of the
+     * Whether a media lies in one of the media folders (or in a folder below one), for example the folder of the
      * generated cards.
      *
-     * @param string[] $systemCollectionKeys keys such as "events.cards"; a key that does not exist counts as no folder
+     * @param string[] $folderKeys keys such as "events.cards" (the key of the folder, see sulu_event.media_folders); a key without a folder counts as no folder
      */
-    public function isInSystemCollections(int $mediaId, array $systemCollectionKeys): bool
+    public function isInFolders(int $mediaId, array $folderKeys): bool
     {
         $ids = [];
-        foreach ($systemCollectionKeys as $key) {
-            $id = $this->systemCollectionId($key);
+        foreach ($folderKeys as $key) {
+            $id = $this->folderId($key);
             if (null !== $id) {
                 $ids[] = $id;
             }
@@ -86,19 +86,29 @@ class MediaResolver
         return false;
     }
 
-    private function systemCollectionId(string $key): ?int
+    /**
+     * @deprecated since 3.7.0, use isInFolders(): the folders are normal folders now, not system folders
+     *
+     * @param string[] $systemCollectionKeys
+     */
+    public function isInSystemCollections(int $mediaId, array $systemCollectionKeys): bool
     {
-        if (null === $this->systemCollectionManager) {
+        return $this->isInFolders($mediaId, $systemCollectionKeys);
+    }
+
+    private function folderId(string $key): ?int
+    {
+        if (null === $this->mediaFolders) {
             return null;
         }
-        if (\array_key_exists($key, $this->collections)) {
-            return $this->collections[$key];
+        if (\array_key_exists($key, $this->folders)) {
+            return $this->folders[$key];
         }
 
         try {
-            return $this->collections[$key] = $this->systemCollectionManager->getSystemCollection($key);
+            return $this->folders[$key] = $this->mediaFolders->find($key);
         } catch (\Throwable) {
-            return $this->collections[$key] = null;
+            return $this->folders[$key] = null;
         }
     }
 }

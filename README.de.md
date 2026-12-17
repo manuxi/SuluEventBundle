@@ -136,6 +136,7 @@ Detaillierte Dokumentation im [docs/](docs/) Verzeichnis.
 - [Listenansicht](docs/list-view.de.md) - Listen-Ansicht-Tweaks
 - [List-Transformer](docs/list-transformer.de.md) - Typ-Transformer für Listen
 - [Settings](docs/settings.de.md) - Einstellungen
+- [Medienordner](docs/media-folders.de.md) - Ordner der Medienbibliothek für die Bilder (normale Ordner), Konfiguration, Upgrade
 - [Wartung](docs/maintenance.de.md) - Gespeicherte Bilddaten bereinigen
 - [Fixtures](docs/fixtures.de.md) - Beispiel-Veranstaltungen
 - [Dashboard-Kacheln](docs/dashboard.de.md) - Nächste Veranstaltungen und zu prüfende Orte auf dem Sulu-Dashboard
