@@ -1,5 +1,22 @@
 # Upgrade
 
+## 3.7.0
+
+Minor release, backwards compatible. The media folders of the bundle are normal folders now instead of system folders (see `docs/media-folders.en.md`).
+
+### Upgrade steps
+
+1. `composer update manuxi/sulu-event-bundle`. If your project lists `sulu_event`, `sulu_event.events` or `sulu_event.locations` in `sulu_media.system_collections` itself, remove the keys there: the bundle does not register them any more, and Sulu would put the folders back among the system folders.
+2. Clear the caches of admin and website (`bin/adminconsole cache:clear`, `bin/websiteconsole cache:clear`).
+3. `bin/adminconsole sulu:event:media-folders:migrate --dry-run`, then `bin/adminconsole sulu:event:media-folders:migrate`. The folders move to Media > Bundles > Events; media and their ids do not change. Running it again changes nothing.
+4. Clear the caches again.
+5. Own folders for the project: `sulu_event.media_folders.folders` (optional). Own copies of the templates in `config/templates/events/` or of `location_details`: replace `service('sulu_media.system_collections.manager').getSystemCollection('sulu_event.events')` by `service('sulu_event.media_folders').id('sulu_event.events')` (`sulu_event.locations` for places).
+
+### Changed API
+
+- `MediaResolver::isInSystemCollections()` is deprecated, use `isInFolders()` (same arguments). The second constructor argument is the `MediaFolderResolver` instead of the `SystemCollectionManagerInterface`.
+- The role of an editor needs `sulu.media.collections` for the folders now, not `sulu.media.system_collections`.
+
 ## 3.6.0
 
 Minor release, backwards compatible: existing events and templates keep working. It brings the iCal and calendar fixes, new event fields (participation, time zone, status, tickets), filters, schema.org output, the optional event import with sieve and automatic publishing, the event type `launch`, highlights and a calendar API rate limit that works.

@@ -136,6 +136,7 @@ Detailed documentation in the [docs/](docs/) directory.
 - [List View](docs/list-view.en.md) - List View Tweaks
 - [List Transformer](docs/list-transformer.en.md) - Type transformer for lists
 - [Settings](docs/settings.en.md) - Settings
+- [Media folders](docs/media-folders.en.md) - Folders of the media library for the images (normal folders), configuration, upgrade
 - [Maintenance](docs/maintenance.en.md) - Clean up stored image data
 - [Fixtures](docs/fixtures.en.md) - Sample Events
 - [Dashboard tiles](docs/dashboard.en.md) - Upcoming events and locations to check on the Sulu dashboard
