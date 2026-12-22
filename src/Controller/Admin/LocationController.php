@@ -53,7 +53,7 @@ class LocationController extends AbstractRestController implements SecuredContro
     )]
     public function cgetAction(Request $request): Response
     {
-        $locale = $request->query->get('locale', 'en');
+        $locale = $this->getMediaLocale($request);
 
         $fieldDescriptors = $this->fieldDescriptorFactory->getFieldDescriptors(Location::RESOURCE_KEY);
         $listBuilder = $this->listBuilderFactory->create(Location::class);
@@ -113,12 +113,12 @@ class LocationController extends AbstractRestController implements SecuredContro
             throw new NotFoundHttpException();
         }
 
-        $apiLocation = $this->resolveLocationMedia($location, $request->query->get('locale'));
+        $apiLocation = $this->resolveLocationMedia($location, $this->getMediaLocale($request));
 
         return $this->handleView($this->view($apiLocation));
     }
 
-    private function resolveLocationMedia(Location $location, ?string $locale): array
+    private function resolveLocationMedia(Location $location, string $locale): array
     {
         $data = [
             'id' => $location->getId(),
@@ -141,7 +141,7 @@ class LocationController extends AbstractRestController implements SecuredContro
 
         if ($image = $location->getImage()) {
             try {
-                $apiMedia = $this->mediaManager->getById($image->getId(), $locale ?? 'en');
+                $apiMedia = $this->mediaManager->getById($image->getId(), $locale);
                 $data['image'] = $apiMedia;
             } catch (\Exception $e) {
                 $data['image'] = ['id' => $image->getId()];
@@ -150,7 +150,7 @@ class LocationController extends AbstractRestController implements SecuredContro
 
         if ($pdf = $location->getPdf()) {
             try {
-                $apiMedia = $this->mediaManager->getById($pdf->getId(), $locale ?? 'en');
+                $apiMedia = $this->mediaManager->getById($pdf->getId(), $locale);
                 $data['pdf'] = $apiMedia;
             } catch (\Exception $e) {
                 $data['pdf'] = ['id' => $pdf->getId()];
@@ -175,7 +175,7 @@ class LocationController extends AbstractRestController implements SecuredContro
         $this->entityManager->persist($location);
         $this->entityManager->flush();
 
-        $apiLocation = $this->resolveLocationMedia($location, $request->query->get('locale'));
+        $apiLocation = $this->resolveLocationMedia($location, $this->getMediaLocale($request));
 
         return $this->handleView($this->view($apiLocation, 201));
     }
@@ -199,7 +199,7 @@ class LocationController extends AbstractRestController implements SecuredContro
 
         $this->entityManager->flush();
 
-        $apiLocation = $this->resolveLocationMedia($location, $request->query->get('locale'));
+        $apiLocation = $this->resolveLocationMedia($location, $this->getMediaLocale($request));
 
         return $this->handleView($this->view($apiLocation));
     }
@@ -243,6 +243,15 @@ class LocationController extends AbstractRestController implements SecuredContro
         $locale = $request->query->getString('locale');
 
         return '' !== $locale ? $locale : null;
+    }
+
+    /**
+     * Locale for the titles and format URLs of media: the one of the request,
+     * without one the locale of the request itself (in the admin the user's).
+     */
+    private function getMediaLocale(Request $request): string
+    {
+        return $this->getLocale($request) ?? $request->getLocale();
     }
 
     protected function mapDataToEntity(array $data, Location $entity): void

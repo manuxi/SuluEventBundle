@@ -11,6 +11,7 @@ use Manuxi\SuluEventBundle\Controller\Admin\EventController;
 use Manuxi\SuluEventBundle\Controller\Admin\LocationController;
 use Manuxi\SuluEventBundle\Entity\Event;
 use Manuxi\SuluEventBundle\ListBuilder\DoctrineListRepresentationFactory;
+use Manuxi\SuluEventBundle\Repository\EventRepository;
 use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Bundle\SecurityBundle\EventListener\SuluSecurityListener;
@@ -225,6 +226,52 @@ class AdminControllerSecurityTest extends TestCase
         $this->expectExceptionMessage('reached the action');
         $this->eventController($entityManager, $securityChecker)
             ->postTriggerAction(new Request(['action' => 'copy_locale', 'locale' => 'de']), 'uuid-1');
+    }
+
+    public function testCopyLocaleNeedsEditInEveryTargetLocale(): void
+    {
+        $event = new Event();
+        $repository = $this->createStub(EventRepository::class);
+        $repository->method('findByUuid')->willReturn($event);
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+        $entityManager->method('getRepository')->willReturn($repository);
+
+        $checked = [];
+        $securityChecker = $this->createMock(SecurityCheckerInterface::class);
+        $securityChecker->method('checkPermission')->willReturnCallback(
+            function (SecurityCondition $condition, string $permission) use (&$checked): bool {
+                $checked[] = [$condition->getLocale(), $permission];
+                if ('fr' === $condition->getLocale()) {
+                    throw new AccessDeniedException();
+                }
+
+                return true;
+            }
+        );
+
+        try {
+            $this->eventController($entityManager, $securityChecker)->postTriggerAction(
+                new Request(['action' => 'copy_locale', 'locale' => 'de', 'src' => 'de', 'dest' => 'en,fr']),
+                'uuid-1'
+            );
+            $this->fail('copying into a locale without edit permission must be denied');
+        } catch (AccessDeniedException) {
+        }
+
+        $this->assertSame([['en', PermissionTypes::EDIT], ['fr', PermissionTypes::EDIT]], $checked);
+    }
+
+    public function testLocationMediaLocaleFallsBackToTheRequestLocale(): void
+    {
+        $controller = (new \ReflectionClass(LocationController::class))->newInstanceWithoutConstructor();
+        $method = new \ReflectionMethod(LocationController::class, 'getMediaLocale');
+
+        $request = new Request();
+        $request->setLocale('de');
+        $this->assertSame('de', $method->invoke($controller, $request));
+
+        $request->query->set('locale', 'fr');
+        $this->assertSame('fr', $method->invoke($controller, $request));
     }
 
     /**
