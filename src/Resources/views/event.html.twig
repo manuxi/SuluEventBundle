@@ -61,10 +61,13 @@
                                 {% endfor %}
                             {% endif %}
 
-                            {% if eventsSettings.toggleCategories and event.excerptCategories %}
+                            {% if eventsSettings.toggleCategories and event.excerptCategories is not empty %}
                                 {% set summaryMargin = "my-4" %}
-                                {% for category in extension.excerpt.categories_named %}
-                                    <span class="badge text-bg-{{ eventsSettings.categoriesColor|default('light') }} shadow" {% if eventsSettings.categoriesColor|default %}style="background-color:{{ eventsSettings.categoriesColor }}!important{% endif %}">{{ category.translation }}</span>
+                                {% for category in event.excerptCategories %}
+                                    {% set categoryTranslation = category.findTranslationByLocale(app.request.locale) %}
+                                    {% if categoryTranslation %}
+                                        <span class="badge text-bg-{{ eventsSettings.categoriesColor|default('light') }} shadow" {% if eventsSettings.categoriesColor|default %}style="background-color:{{ eventsSettings.categoriesColor }}!important{% endif %}">{{ categoryTranslation.translation }}</span>
+                                    {% endif %}
                                 {% endfor %}
                             {% endif %}
 

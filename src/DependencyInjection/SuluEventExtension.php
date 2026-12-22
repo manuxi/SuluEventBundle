@@ -50,11 +50,6 @@ class SuluEventExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('sulu_event.sitemap.hide_past_after_days', $config['sitemap']['hide_past_after_days']);
         $container->setParameter('sulu_event.media_folders', MediaFolderConfig::normalize($config['media_folders']));
 
-        $container->setParameter(
-            'sulu_event.routing.route_schema',
-            $config['routing']['route_schema']
-        );
-
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../Resources/config'));
         $loader->load('services.yaml');
         $loader->load('controller.yaml');
@@ -444,8 +439,8 @@ class SuluEventExtension extends Extension implements PrependExtensionInterface
             );
         }
 
-        $container->loadFromExtension('framework', [
-            'default_locale' => 'en',
+        // Prepend, so the project's own framework config (default_locale, translator) keeps winning.
+        $container->prependExtensionConfig('framework', [
             'translator' => ['paths' => [__DIR__.'/../Resources/translations/']],
         ]);
     }

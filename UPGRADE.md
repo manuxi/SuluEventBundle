@@ -1,5 +1,22 @@
 # Upgrade
 
+## Unreleased (3.8.x)
+
+Patch release with a security fix. **Check the roles before you update:** the admin API of events and locations checks permissions now. Roles without event permissions get 403 on events and locations after the update, also in places that worked before by accident.
+
+### Upgrade steps
+
+1. Before the update, go to Settings → User roles and open every role whose users work with events or locations. In the section "Events" set the permissions of `sulu.events.events`:
+   - view: see the list and the form of events and locations, and events in a selection field of a page;
+   - add, edit, delete: create, change and delete events and locations;
+   - live: publish and unpublish events. Without it saving works, publishing gives 403.
+
+   Event and location share this one entry; there is no separate permission for locations. The settings keep their own entry `sulu.event.settings`.
+2. `composer update manuxi/sulu-event-bundle`, then clear the caches of admin and website (`bin/adminconsole cache:clear`, `bin/websiteconsole cache:clear`).
+3. If `config/packages/sulu_event.yaml` contains `routing: { route_schema: … }`, delete it. The option never had an effect and is gone; the container reports "Unrecognized option" otherwise.
+4. The project's `framework.default_locale` applies again. If the project relied on the bundle setting `en`, set `framework.default_locale: en` itself.
+5. Own copies of the block templates (`blocks/abstract_text*.html.twig`, `blocks/event_item.html.twig`) or of `event.html.twig`: replace `content.abstract|raw` by `content.abstract|e|nl2br`, and `extension.excerpt.categories_named` by a loop over `event.excerptCategories` with `category.findTranslationByLocale(app.request.locale).translation`.
+
 ## 3.7.0
 
 Minor release, backwards compatible. The media folders of the bundle are normal folders now instead of system folders (see `docs/media-folders.en.md`).

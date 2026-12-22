@@ -6,6 +6,7 @@ namespace Manuxi\SuluEventBundle\Controller\Admin;
 
 use Doctrine\ORM\EntityManagerInterface;
 use FOS\RestBundle\View\ViewHandlerInterface;
+use Manuxi\SuluEventBundle\Entity\Event;
 use Manuxi\SuluEventBundle\Entity\Location;
 use Manuxi\SuluEventBundle\Repository\LocationRepository;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
@@ -17,6 +18,7 @@ use Sulu\Component\Rest\ListBuilder\Metadata\FieldDescriptorFactoryInterface;
 use Sulu\Component\Rest\ListBuilder\PaginatedRepresentation;
 use Sulu\Component\Rest\RequestParametersTrait;
 use Sulu\Component\Rest\RestHelperInterface;
+use Sulu\Component\Security\SecuredControllerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -24,7 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 #[Route(path: '/admin/api')]
-class LocationController extends AbstractRestController
+class LocationController extends AbstractRestController implements SecuredControllerInterface
 {
     use RequestParametersTrait;
 
@@ -222,6 +224,25 @@ class LocationController extends AbstractRestController
         $this->entityManager->flush();
 
         return $this->handleView($this->view(null, 204));
+    }
+
+    /**
+     * Locations have no own permission entry: the admin shows and hides them
+     * with the events context (see LocationAdmin), so the API checks the same one.
+     */
+    public function getSecurityContext(): string
+    {
+        return Event::SECURITY_CONTEXT;
+    }
+
+    /**
+     * Locations are not translated: the locale only matters when the request names one.
+     */
+    public function getLocale(Request $request): ?string
+    {
+        $locale = $request->query->getString('locale');
+
+        return '' !== $locale ? $locale : null;
     }
 
     protected function mapDataToEntity(array $data, Location $entity): void

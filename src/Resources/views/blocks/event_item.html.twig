@@ -45,7 +45,7 @@
 
     {% if content.abstract|default %}
         <div class="fw-bold fst-italic abstract mb-3">
-            {{ content.abstract|raw }}
+            {{ content.abstract|e|nl2br }}
         </div>
     {% endif %}
 

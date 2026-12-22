@@ -96,8 +96,10 @@ php bin/console doctrine:schema:update --force
 
 1. Go to Sulu Admin → Settings → User Roles
 2. Find the appropriate role
-3. Enable permissions for "Events" and "Locations"
+3. In the section "Events", enable the permissions of `sulu.events.events`: view, add, edit, delete, and live for publishing. This one entry covers events and locations; the settings have their own entry `sulu.event.settings`.
 4. Reload the page
+
+The admin API checks these permissions as well: a role without them gets 403 on events and locations.
 
 ## 🎣 Usage
 

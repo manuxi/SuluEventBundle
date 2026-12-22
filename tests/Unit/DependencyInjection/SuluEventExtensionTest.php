@@ -14,6 +14,7 @@ use Manuxi\SuluEventBundle\Repository\LocationRepository;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\Extension;
 
 class SuluEventExtensionTest extends TestCase
 {
@@ -128,6 +129,49 @@ class SuluEventExtensionTest extends TestCase
         $this->expectExceptionMessage('is not a valid IANA timezone');
 
         (new SuluEventExtension())->load([['timezone' => 'Mars/Olympus_Mons']], new ContainerBuilder());
+    }
+
+    public function testPrependKeepsTheDefaultLocaleOfTheProject(): void
+    {
+        $container = new ContainerBuilder();
+        $container->registerExtension(new class extends Extension {
+            public function load(array $configs, ContainerBuilder $container): void
+            {
+            }
+
+            public function getAlias(): string
+            {
+                return 'framework';
+            }
+        });
+        // the project's config/packages are loaded before the bundles prepend theirs
+        $container->loadFromExtension('framework', ['default_locale' => 'de']);
+
+        (new SuluEventExtension())->prepend($container);
+
+        $configs = $container->getExtensionConfig('framework');
+        $projectConfig = array_pop($configs);
+
+        self::assertSame(['default_locale' => 'de'], $projectConfig, 'the project config comes last and wins');
+
+        $paths = [];
+        foreach ($configs as $config) {
+            self::assertArrayNotHasKey('default_locale', $config, 'the bundle must not set the default locale');
+            foreach ($config['translator']['paths'] ?? [] as $path) {
+                $paths[] = realpath($path);
+            }
+        }
+        self::assertContains(realpath(\dirname(__DIR__, 3) . '/src/Resources/translations'), $paths, 'the bundle still adds its translations');
+    }
+
+    public function testRouteSchemaOptionWithoutEffectIsGone(): void
+    {
+        $container = new ContainerBuilder();
+        (new SuluEventExtension())->load([], $container);
+        self::assertFalse($container->hasParameter('sulu_event.routing.route_schema'));
+
+        $this->expectException(InvalidConfigurationException::class);
+        (new SuluEventExtension())->load([['routing' => ['route_schema' => '/{object.getTitle()}']]], new ContainerBuilder());
     }
 
     /**
