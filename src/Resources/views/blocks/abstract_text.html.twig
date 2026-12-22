@@ -1,7 +1,7 @@
 <div class="block-abstract-text item py-3">
     {% if content.abstract is not empty %}
         <div class="abstract lead mb-3">
-            {{ content.abstract|raw }}
+            {{ content.abstract|e|nl2br }}
         </div>
     {% endif %}
 

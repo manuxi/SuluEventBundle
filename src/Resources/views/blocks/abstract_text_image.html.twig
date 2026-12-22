@@ -17,7 +17,7 @@
         <div class="col-md-8">
             {% if content.abstract is not empty %}
                 <div class="abstract lead mb-3">
-                    {{ content.abstract|raw }}
+                    {{ content.abstract|e|nl2br }}
                 </div>
             {% endif %}
 

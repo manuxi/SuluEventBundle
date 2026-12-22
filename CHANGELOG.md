@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.8.1 (2026-12-22)
+
+> **Check your roles before updating.** Roles without event permissions get 403 on events and locations after the update. Before, the admin API of events and locations checked no permissions at all. Give every role that works with events the permissions of `sulu.events.events` (see UPGRADE.md).
+
+### Security
+
+- The admin API of events and locations checks the permissions of the role now: `EventController` and `LocationController` implement Sulu's `SecuredControllerInterface` with the context `sulu.events.events` of the event admin (view, add, edit, delete). Before, any admin user could read, change and delete events and locations through the API, even when the role allowed nothing; the admin only hid the buttons. Locations use the same context as before in the admin, there is no new permission entry.
+- Publishing, unpublishing and removing a draft of an event (`action=publish` when saving, and the actions `publish`, `unpublish`, `remove_draft`) need the permission "live", as in Sulu's own article API.
+- The abstract of the blocks `abstract_text`, `abstract_text_image`, `abstract_text_images` and `event_item` is a plain text area, but was printed unescaped (`|raw`): HTML typed into it ran in the browser of every visitor. It is escaped now, line breaks stay (`|e|nl2br`). The text editor fields next to it are unchanged.
+
+### Fixed
+
+- The bundle no longer overwrites `framework.default_locale` of the project with `en`. It only adds its translation path now, as prepended config, so the project's own `framework` config keeps winning.
+- The default template `event.html.twig` shows the excerpt categories of the event again (`event.excerptCategories`, name in the language of the page). It read `extension.excerpt.categories_named`, which Sulu 3 does not pass, so no category ever appeared, and with `strict_variables` the page broke.
+
+### Removed
+
+- The option `sulu_event.routing.route_schema`. It only set a container parameter that nothing read, so it never had an effect. A project that sets it gets "Unrecognized option" and has to delete the lines (see UPGRADE.md).
+
 ## 3.8.0 (2026-12-17)
 
 ### Added

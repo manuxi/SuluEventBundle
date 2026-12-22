@@ -26,6 +26,10 @@ use Sulu\Component\Rest\ListBuilder\Doctrine\FieldDescriptor\DoctrineFieldDescri
 use Sulu\Component\Rest\ListBuilder\Metadata\FieldDescriptorFactoryInterface;
 use Sulu\Component\Rest\ListBuilder\PaginatedRepresentation;
 use Sulu\Component\Rest\RestHelperInterface;
+use Sulu\Component\Security\Authorization\PermissionTypes;
+use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Sulu\Component\Security\Authorization\SecurityCondition;
+use Sulu\Component\Security\SecuredControllerInterface;
 use Sulu\Content\Application\ContentManager\ContentManagerInterface;
 use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -37,8 +41,18 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 #[Route('/admin/api')]
-class EventController extends AbstractRestController
+class EventController extends AbstractRestController implements SecuredControllerInterface
 {
+    /**
+     * Permissions the request method based check of the SuluSecurityListener does not cover:
+     * these actions change the live content.
+     */
+    private const ACTION_PERMISSIONS = [
+        'publish' => PermissionTypes::LIVE,
+        'unpublish' => PermissionTypes::LIVE,
+        'remove_draft' => PermissionTypes::LIVE,
+    ];
+
     public function __construct(
         ViewHandlerInterface $viewHandler,
         TokenStorageInterface $tokenStorage,
@@ -51,6 +65,7 @@ class EventController extends AbstractRestController
         private DomainEventCollectorInterface $domainEventCollector,
         private TrashManagerInterface $trashManager,
         private ContentWorkflowInterface $contentWorkflow,
+        private SecurityCheckerInterface $securityChecker,
     ) {
         parent::__construct($viewHandler, $tokenStorage);
     }
@@ -115,6 +130,8 @@ class EventController extends AbstractRestController
     )]
     public function postAction(Request $request): Response
     {
+        $this->checkActionPermission($request);
+
         $event = new Event();
 
         $data = $this->getData($request);
@@ -151,6 +168,8 @@ class EventController extends AbstractRestController
     )]
     public function putAction(Request $request, string $id): Response
     {
+        $this->checkActionPermission($request);
+
         /** @var EventRepository $eventRepository */
         $eventRepository = $this->entityManager->getRepository(Event::class);
         /** @var Event|null $event */
@@ -240,6 +259,8 @@ class EventController extends AbstractRestController
     )]
     public function postTriggerAction(Request $request, string $id): Response
     {
+        $this->checkActionPermission($request);
+
         $action = $request->query->get('action');
 
         /** @var EventRepository $eventRepository */
@@ -375,6 +396,32 @@ class EventController extends AbstractRestController
         );
 
         return $this->handleView($this->view($listRepresentation));
+    }
+
+    public function getSecurityContext(): string
+    {
+        return Event::SECURITY_CONTEXT;
+    }
+
+    public function getLocale(Request $request): ?string
+    {
+        $locale = $request->query->getString('locale', $request->getLocale());
+
+        return '' !== $locale ? $locale : null;
+    }
+
+    private function checkActionPermission(Request $request): void
+    {
+        $permission = self::ACTION_PERMISSIONS[$request->query->getString('action')] ?? null;
+
+        if (null === $permission) {
+            return;
+        }
+
+        $this->securityChecker->checkPermission(
+            new SecurityCondition($this->getSecurityContext(), $this->getLocale($request)),
+            $permission,
+        );
     }
 
     protected function getDimensionAttributes(Request $request): array

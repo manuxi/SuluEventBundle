@@ -96,8 +96,10 @@ php bin/console doctrine:schema:update --force
 
 1. Gehe zu Sulu Admin → Einstellungen → Benutzerrollen
 2. Finde die passende Rolle
-3. Aktiviere Berechtigungen für "Events" und "Locations"
+3. Aktiviere im Abschnitt „Events“ die Berechtigungen von `sulu.events.events`: Ansehen, Hinzufügen, Bearbeiten, Löschen und Live zum Veröffentlichen. Dieser eine Eintrag gilt für Veranstaltungen und Orte; die Einstellungen haben einen eigenen Eintrag `sulu.event.settings`.
 4. Lade die Seite neu
+
+Die Admin-API prüft diese Rechte ebenfalls: Eine Rolle ohne sie bekommt bei Veranstaltungen und Orten den Status 403.
 
 ## 🎣 Verwendung
 
