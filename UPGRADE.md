@@ -1,6 +1,6 @@
 # Upgrade
 
-## Unreleased (3.8.x)
+## 3.8.1
 
 Patch release with a security fix. **Check the roles before you update:** the admin API of events and locations checks permissions now. Roles without event permissions get 403 on events and locations after the update, also in places that worked before by accident.
 
