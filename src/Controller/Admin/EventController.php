@@ -277,6 +277,8 @@ class EventController extends AbstractRestController implements SecuredControlle
 
         switch ($action) {
             case 'copy_locale':
+                $this->checkDestLocalePermissions($request);
+
                 $dimensionContent = $this->contentManager->copy(
                     $event,
                     [
@@ -424,6 +426,25 @@ class EventController extends AbstractRestController implements SecuredControlle
             new SecurityCondition($this->getSecurityContext(), $this->getLocale($request)),
             $permission,
         );
+    }
+
+    /**
+     * copy_locale writes into the target locales, so the role needs Edit there as well.
+     * The security listener only checks the locale of the request.
+     */
+    private function checkDestLocalePermissions(Request $request): void
+    {
+        foreach (explode(',', $request->query->getString('dest')) as $locale) {
+            $locale = trim($locale);
+            if ('' === $locale) {
+                continue;
+            }
+
+            $this->securityChecker->checkPermission(
+                new SecurityCondition($this->getSecurityContext(), $locale),
+                PermissionTypes::EDIT,
+            );
+        }
     }
 
     protected function getDimensionAttributes(Request $request): array
