@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.8.1 (2026-12-22)
 
 > **Check your roles before updating.** Roles without event permissions get 403 on events and locations after the update. Before, the admin API of events and locations checked no permissions at all. Give every role that works with events the permissions of `sulu.events.events` (see UPGRADE.md).
 
