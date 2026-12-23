@@ -54,6 +54,28 @@ class EventTemplateCategoriesTest extends TestCase
         $this->assertStringContainsString('Event body', $html);
     }
 
+    public function testRendersAnEventWithoutImageAndLocation(): void
+    {
+        // strict_variables: reading event.location.image without a location would throw
+        $html = $this->render(false, []);
+
+        $this->assertStringNotContainsString('<img', $html);
+    }
+
+    public function testBadgeWithoutColourHasNoStrayQuote(): void
+    {
+        $html = $this->render(true, [$this->category(['de' => 'Konzert'])]);
+
+        $this->assertStringContainsString('<span class="badge text-bg-light shadow" >Konzert</span>', $html);
+    }
+
+    public function testBadgeWithColourClosesTheStyleAttribute(): void
+    {
+        $html = $this->render(true, [$this->category(['de' => 'Konzert'])], 'red');
+
+        $this->assertStringContainsString('<span class="badge text-bg-red shadow" style="background-color:red!important">Konzert</span>', $html);
+    }
+
     /**
      * @param array<string, string> $names
      */
@@ -74,7 +96,7 @@ class EventTemplateCategoriesTest extends TestCase
     /**
      * @param Category[] $categories
      */
-    private function render(bool $toggleCategories, array $categories): string
+    private function render(bool $toggleCategories, array $categories, ?string $categoriesColor = null): string
     {
         $filesystem = new FilesystemLoader();
         $filesystem->addPath(\dirname(__DIR__, 3) . '/src/Resources/views', 'SuluEvent');
@@ -83,8 +105,7 @@ class EventTemplateCategoriesTest extends TestCase
             $filesystem,
         ]);
 
-        // not strict: the template reads optional relations like event.location.image without checks
-        $twig = new Environment($loader);
+        $twig = new Environment($loader, ['strict_variables' => true]);
         $twig->addFilter(new TwigFilter('trans', static fn (string $key): string => $key));
         $twig->addFilter(new TwigFilter('format_datetime', static fn (mixed $date, string $dateFormat = 'medium', string $timeFormat = 'medium', ?string $locale = null): string => ''));
         $twig->addFunction(new TwigFunction('sulu_resolve_media', static fn (): ?array => null));
@@ -135,7 +156,7 @@ class EventTemplateCategoriesTest extends TestCase
             'localizations' => [],
             'eventsSettings' => [
                 'toggleCategories' => $toggleCategories,
-                'categoriesColor' => null,
+                'categoriesColor' => $categoriesColor,
                 'toggleTags' => false,
                 'tagsColor' => null,
             ],

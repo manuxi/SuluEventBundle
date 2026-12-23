@@ -38,7 +38,7 @@
                         {% set eventImage = '' %}
                         {% if event.image %}
                             {% set eventImage = sulu_resolve_media(event.image.id, app.request.locale) %}
-                        {% elseif event.location.image %}
+                        {% elseif event.location and event.location.image %}
                             {% set eventImage = sulu_resolve_media(event.location.image.id, app.request.locale) %}
                         {% endif %}
                         {% if eventImage %}
@@ -66,7 +66,7 @@
                                 {% for category in event.excerptCategories %}
                                     {% set categoryTranslation = category.findTranslationByLocale(app.request.locale) %}
                                     {% if categoryTranslation %}
-                                        <span class="badge text-bg-{{ eventsSettings.categoriesColor|default('light') }} shadow" {% if eventsSettings.categoriesColor|default %}style="background-color:{{ eventsSettings.categoriesColor }}!important{% endif %}">{{ categoryTranslation.translation }}</span>
+                                        <span class="badge text-bg-{{ eventsSettings.categoriesColor|default('light') }} shadow" {% if eventsSettings.categoriesColor|default %}style="background-color:{{ eventsSettings.categoriesColor }}!important"{% endif %}>{{ categoryTranslation.translation }}</span>
                                     {% endif %}
                                 {% endfor %}
                             {% endif %}
