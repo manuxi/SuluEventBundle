@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.8.2 (2026-12-23)
 
 ### Fixed
 
