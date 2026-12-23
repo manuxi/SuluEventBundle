@@ -141,7 +141,8 @@ class EventTrashItemHandler implements StoreTrashItemHandlerInterface, RestoreTr
 
         $event = $this->eventRepository->findByUuid($eventUuid);
         if (!$event) {
-            $event = new Event();
+            // same uuid as before, so that links and references to the event keep working
+            $event = new Event($eventUuid);
             $this->eventRepository->add($event);
         }
 

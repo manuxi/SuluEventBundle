@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.8.2 (2026-12-23)
+
+### Fixed
+
+- Restoring an older version of an event works again. It ended with a 500 error (`Expected a route value for the mandatory property "url"`), because the version has no route and its empty url was copied, too. The event keeps its current url now, as pages and articles of Sulu do.
+- An event restored from the trash keeps its uuid. It got a new one, so links, selections and references pointing to the event stayed broken after the restore. Events restored with an older version of the bundle keep the uuid they got then.
+
 ## 3.8.1 (2026-12-22)
 
 > **Check your roles before updating.** Roles without event permissions get 403 on events and locations after the update. Before, the admin API of events and locations checked no permissions at all. Give every role that works with events the permissions of `sulu.events.events` (see UPGRADE.md).
