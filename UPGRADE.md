@@ -1,5 +1,17 @@
 # Upgrade
 
+## 3.8.3
+
+Patch release with a security fix, no database changes, no new configuration, no admin build.
+
+### Upgrade steps
+
+1. `composer update manuxi/sulu-event-bundle`, then clear the caches of admin and website (`bin/adminconsole cache:clear`, `bin/websiteconsole cache:clear`).
+2. Check the roles that copy events into other locales: they need "view" of `sulu.events.events` in the source locale and "edit" in every target locale.
+3. Own API clients of `copy_locale`: `dest` is required (400 otherwise) and may list several locales, comma separated. Without `src` the locale given in `locale` is copied; if both are empty, the answer is 400.
+4. The webspace settings of an event are not copied with a locale any more. Set them in the target locale if they are meant to differ from the default.
+5. Own copies of `event.html.twig`: move the closing quote of the `style` attribute of the category badges inside the `{% if %}`, and replace `{% elseif event.location.image %}` by `{% elseif event.location and event.location.image %}`.
+
 ## 3.8.1
 
 Patch release with a security fix. **Check the roles before you update:** the admin API of events and locations checks permissions now. Roles without event permissions get 403 on events and locations after the update, also in places that worked before by accident.
@@ -16,6 +28,15 @@ Patch release with a security fix. **Check the roles before you update:** the ad
 3. If `config/packages/sulu_event.yaml` contains `routing: { route_schema: … }`, delete it. The option never had an effect and is gone; the container reports "Unrecognized option" otherwise.
 4. The project's `framework.default_locale` applies again. If the project relied on the bundle setting `en`, set `framework.default_locale: en` itself.
 5. Own copies of the block templates (`blocks/abstract_text*.html.twig`, `blocks/event_item.html.twig`) or of `event.html.twig`: replace `content.abstract|raw` by `content.abstract|e|nl2br`, and `extension.excerpt.categories_named` by a loop over `event.excerptCategories` with `category.findTranslationByLocale(app.request.locale).translation`.
+
+## 3.8.0
+
+Minor release, backwards compatible. With [manuxi/sulu-dashboard-bundle](https://github.com/manuxi/SuluDashboardBundle) 1.8 or later, events that are not published as edited appear in the tile "Open drafts" (see `docs/dashboard.en.md`). Without the dashboard nothing changes.
+
+### Upgrade steps
+
+1. `composer update manuxi/sulu-event-bundle`. For the new entries in "Open drafts" the dashboard bundle has to be 1.8 or later (`composer update manuxi/sulu-dashboard-bundle`).
+2. Clear the cache of the admin (`bin/adminconsole cache:clear`).
 
 ## 3.7.0
 

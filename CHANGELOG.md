@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.8.3 (2026-12-24)
+
+### Security
+
+- Copying a locale of an event (`copy_locale`) checks the permissions of `sulu.events.events` on both sides now: "view" in the source locale and "edit" in every target locale. Before, only the locale of the request was checked, so a role could read from and write into locales it had no permission for. Nothing is copied if one of them is not allowed.
+
+### Fixed
+
+- Copying into several locales at once (the dialog sends `dest=en,fr`) handed the whole value on as one locale and answered 200. The event is copied into each of the locales now. `dest` may list several locales, comma separated; duplicates are copied once. Without `dest`, or with an empty one, `copy_locale` answers 400.
+- `copy_locale` without `src`, or with an empty one, copies the locale of the request (`locale`), as Sulu 3.1 does for pages and articles. If `locale` is empty as well, it answers 400.
+- Copying a locale whose url is empty ended with a 500 error, as the url field is mandatory. The url is left out then: an existing target locale keeps its url, a new one gets a draft that needs a url before it can be published. A url of the source locale is copied with the content, as in Sulu's own pages and articles, and replaces the url the target locale had.
+- Copying a locale leaves the webspace settings of the target locale (`mainWebspace`, `additionalWebspaces`) as they are, as Sulu does for articles: a webspace of the source locale may not have the target locale.
+- The admin API of locations took `en` for the titles and format URLs of images and PDFs when the request named no locale. It takes the locale of the request now (in the admin the one of the user).
+- The default template `event.html.twig` closes the `style` attribute of a category badge inside the condition: without a category colour a single `"` stayed in the tag.
+- The default template renders an event without image and location with `strict_variables` (it read `event.location.image` without a location).
+
 ## 3.8.2 (2026-12-23)
 
 ### Fixed
