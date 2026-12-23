@@ -115,4 +115,25 @@ class EventTrashItemHandlerTest extends TestCase
         $result = $this->handler->restore($trashItem, []);
         $this->assertSame($event, $result);
     }
+
+    public function testRestoreOfADeletedEventKeepsTheUuid(): void
+    {
+        $eventUuid = '019bf796-423c-7e1f-969c-5c4ece5e9b73';
+
+        $trashItem = $this->createMock(TrashItemInterface::class);
+        $trashItem->method('getResourceId')->willReturn($eventUuid);
+        $trashItem->method('getRestoreData')->willReturn([
+            'dimensionContents' => [],
+        ]);
+
+        $this->eventRepository->method('findByUuid')->with($eventUuid)->willReturn(null);
+        $this->eventRepository->expects($this->once())
+            ->method('add')
+            ->with($this->callback(static fn (Event $event): bool => $eventUuid === $event->getUuid()));
+
+        $result = $this->handler->restore($trashItem, []);
+
+        $this->assertInstanceOf(Event::class, $result);
+        $this->assertSame($eventUuid, $result->getUuid());
+    }
 }

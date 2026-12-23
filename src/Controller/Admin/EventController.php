@@ -349,7 +349,9 @@ class EventController extends AbstractRestController implements SecuredControlle
                     [
                         'stage' => DimensionContentInterface::STAGE_DRAFT,
                         'locale' => $dimensionAttributes['locale'],
-                    ]
+                    ],
+                    // versions have no route of their own: the event keeps its current url
+                    ['ignoredAttributes' => ['url']]
                 );
 
                 $payload = $request->query->all();
