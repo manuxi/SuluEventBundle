@@ -19,6 +19,7 @@ use Manuxi\SuluEventBundle\Repository\EventRepository;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 use Sulu\Component\Rest\AbstractRestController;
+use Sulu\Component\Rest\Exception\MissingParameterException;
 use Sulu\Component\Rest\Exception\RestException;
 use Sulu\Component\Rest\ListBuilder\Doctrine\DoctrineListBuilder;
 use Sulu\Component\Rest\ListBuilder\Doctrine\DoctrineListBuilderFactoryInterface;
@@ -277,22 +278,42 @@ class EventController extends AbstractRestController implements SecuredControlle
 
         switch ($action) {
             case 'copy_locale':
-                $this->checkDestLocalePermissions($request);
+                $srcLocale = $this->getSrcLocale($request);
+                $destLocales = $this->getDestLocales($request);
 
-                $dimensionContent = $this->contentManager->copy(
-                    $event,
-                    [
-                        'stage' => DimensionContentInterface::STAGE_DRAFT,
-                        'locale' => $request->query->get('src'),
-                    ],
-                    $event,
-                    [
-                        'stage' => DimensionContentInterface::STAGE_DRAFT,
-                        'locale' => $request->query->get('dest'),
-                    ]
+                // the security listener only checks the locale of the request;
+                // all locales first: nothing is copied if one of them is not allowed
+                $this->securityChecker->checkPermission(
+                    new SecurityCondition($this->getSecurityContext(), $srcLocale),
+                    PermissionTypes::VIEW,
                 );
+                foreach ($destLocales as $destLocale) {
+                    $this->securityChecker->checkPermission(
+                        new SecurityCondition($this->getSecurityContext(), $destLocale),
+                        PermissionTypes::EDIT,
+                    );
+                }
+
+                $options = $this->getCopyLocaleOptions($event, $srcLocale);
+
+                foreach ($destLocales as $destLocale) {
+                    $this->contentManager->copy(
+                        $event,
+                        [
+                            'stage' => DimensionContentInterface::STAGE_DRAFT,
+                            'locale' => $srcLocale,
+                        ],
+                        $event,
+                        [
+                            'stage' => DimensionContentInterface::STAGE_DRAFT,
+                            'locale' => $destLocale,
+                        ],
+                        $options
+                    );
+                }
 
                 $this->entityManager->flush();
+                $dimensionContent = $this->contentManager->resolve($event, $dimensionAttributes);
 
                 return $this->handleView($this->view($this->normalize($event, $dimensionContent)));
 
@@ -429,22 +450,62 @@ class EventController extends AbstractRestController implements SecuredControlle
     }
 
     /**
-     * copy_locale writes into the target locales, so the role needs Edit there as well.
-     * The security listener only checks the locale of the request.
+     * The url is copied with the content, as the Sulu core does for pages and articles. Without
+     * a url in the source there is nothing to copy: handing the empty value on fails, as the url
+     * is mandatory. Leave it out then, like the core does when it duplicates a page.
+     *
+     * The webspaces stay with the target, as in the core's copy of an article: the webspace of
+     * the source may not have the target locale.
+     *
+     * @return array{ignoredAttributes: list<string>}
      */
-    private function checkDestLocalePermissions(Request $request): void
+    private function getCopyLocaleOptions(Event $event, string $srcLocale): array
     {
-        foreach (explode(',', $request->query->getString('dest')) as $locale) {
-            $locale = trim($locale);
-            if ('' === $locale) {
-                continue;
-            }
+        $source = $this->contentManager->resolve($event, [
+            'stage' => DimensionContentInterface::STAGE_DRAFT,
+            'locale' => $srcLocale,
+        ]);
+        $url = $this->contentManager->normalize($source)['url'] ?? null;
 
-            $this->securityChecker->checkPermission(
-                new SecurityCondition($this->getSecurityContext(), $locale),
-                PermissionTypes::EDIT,
-            );
+        $ignored = ['mainWebspace', 'additionalWebspaces'];
+        if (null === $url || '' === $url) {
+            $ignored[] = 'url';
         }
+
+        return ['ignoredAttributes' => $ignored];
+    }
+
+    /**
+     * Without a source the locale of the request is copied, as in the Sulu core.
+     */
+    private function getSrcLocale(Request $request): string
+    {
+        $src = \trim($request->query->getString('src'));
+
+        if ('' !== $src) {
+            return $src;
+        }
+
+        return $this->getLocale($request) ?? throw new MissingParameterException(static::class, 'locale');
+    }
+
+    /**
+     * Sulu's copy dialog sends several target locales as one comma separated value.
+     *
+     * @return list<string>
+     */
+    private function getDestLocales(Request $request): array
+    {
+        $locales = \array_values(\array_unique(\array_filter(
+            \array_map('\trim', \explode(',', $request->query->getString('dest'))),
+            static fn (string $locale): bool => '' !== $locale,
+        )));
+
+        if ([] === $locales) {
+            throw new MissingParameterException(static::class, 'dest');
+        }
+
+        return $locales;
     }
 
     protected function getDimensionAttributes(Request $request): array
