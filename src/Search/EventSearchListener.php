@@ -101,7 +101,7 @@ class EventSearchListener implements EventSubscriberInterface
         // Remove from all locale variants in both indexes
         foreach ($this->getLocales() as $locale) {
             $documentId = 'event-' . $domainEvent->getResourceId() . '-' . $locale;
-            $this->engine->deleteDocument('admin', $documentId);
+            $this->engine->deleteDocument('admin', $documentId . '-draft');
             $this->engine->deleteDocument('website', $documentId);
         }
     }
@@ -117,7 +117,8 @@ class EventSearchListener implements EventSubscriberInterface
             $dimensionContent->getFooter(),
         ]);
         $this->engine->saveDocument('admin', [
-            'id' => $this->getDocumentId($event, $locale),
+            // the same id as the full reindex writes (EventAdminSearchProvider)
+            'id' => $this->getDocumentId($event, $locale) . '-draft',
             'resourceKey' => Event::RESOURCE_KEY,
             'resourceId' => (string) $event->getId(),
             'locale' => $locale,

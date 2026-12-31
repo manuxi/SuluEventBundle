@@ -65,7 +65,7 @@ class EventSearchListenerTest extends TestCase
         $this->engine->expects($this->once())
             ->method('saveDocument')
             ->with('admin', $this->callback(function ($doc) {
-                return 'event-019bf796-423c-7e1f-969c-5c4ece5e9b73-en' === $doc['id'] && 'Test Event' === $doc['title'];
+                return 'event-019bf796-423c-7e1f-969c-5c4ece5e9b73-en-draft' === $doc['id'] && 'Test Event' === $doc['title'];
             }));
 
         $this->listener->onCreatedOrModified($domainEvent);
@@ -89,7 +89,7 @@ class EventSearchListenerTest extends TestCase
         $this->engine->expects($this->exactly(2))
             ->method('saveDocument')
             ->willReturnCallback(function (string $index, array $document) use (&$msg) {
-                if ('admin' === $index && 'event-019bf796-423c-7e1f-969c-5c4ece5e9b73-en' === $document['id']) {
+                if ('admin' === $index && 'event-019bf796-423c-7e1f-969c-5c4ece5e9b73-en-draft' === $document['id']) {
                     $msg .= 'admin_ok';
                 } elseif ('website' === $index && 'event-019bf796-423c-7e1f-969c-5c4ece5e9b73-en' === $document['id']) {
                     $msg .= 'website_ok';
@@ -97,6 +97,8 @@ class EventSearchListenerTest extends TestCase
             });
 
         $this->listener->onPublished($domainEvent);
+
+        $this->assertSame('admin_okwebsite_ok', $msg);
     }
 
     /**
@@ -165,7 +167,7 @@ class EventSearchListenerTest extends TestCase
                 if (!in_array($index, ['admin', 'website'])) {
                     throw new \Exception("Unexpected index: $index");
                 }
-                if ('event-019bf796-423c-7e1f-969c-5c4ece5e9b73-en' !== $id) {
+                if (('admin' === $index ? 'event-019bf796-423c-7e1f-969c-5c4ece5e9b73-en-draft' : 'event-019bf796-423c-7e1f-969c-5c4ece5e9b73-en') !== $id) {
                     throw new \Exception("Unexpected id: $id");
                 }
             });

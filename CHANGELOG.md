@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Saving, publishing or unpublishing an event wrote a second document into the admin search index, next to the one of the full rebuild, as the two used different ids. The search of the admin could list an event twice, once with its old title, and still found events that had been deleted. Both use the same id now. **Rebuild the admin index once after the update**, as the old documents stay in it otherwise: `php bin/adminconsole cmsig:seal:reindex --index=admin --drop`. The search of the website was not affected.
+
 ## 3.8.3 (2026-12-24)
 
 ### Security
